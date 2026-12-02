@@ -93,4 +93,46 @@ a {
     padding: 20px;
     border-radius: 6px;
     border: 1px solid rgb(215, 215, 215);
+    margin: auto;
+
+}
+
+
+.line {
+    background-color: orangered;
+    border: none;
+    height: 2px;
+}
+
+
+.my-goal {
+    background-color: bisque;
+    padding: 6px 12px;
+    border-left: 3px solid orangered;
+}
+
+
+.quick-fact-heading {
+    color: brown;
+}
+
+.quick-facts {
+    list-style: none;
+}
+
+.quick-facts-item {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed rgb(193, 193, 193);
+
+
+}
+
+.skill {
+    width: 400px;
+    background-color: white;
+    padding: 20px;
+    border-radius: 6px;
+    border: 1px solid rgb(215, 215, 215);
+    margin: auto;
 }
