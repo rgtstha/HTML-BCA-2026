@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>display: block, inline, inline-block</title>
+<style>
+/* =========================================================
+   Theme tokens
+   ========================================================= */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f8f5ef;--surface:#ffffff;--surface-2:#f1ece3;--fg:#1c1a27;--muted:#5f5b70;--line:#e3dccf;
+  --html:#d9480f;--html-soft:#ffefe5;--html-ink:#b03a0a;
+  --css:#1d4ed8;--css-soft:#e8eeff;--css-ink:#1a43b5;
+  --ok:#1a7f37;--ok-soft:#e2f4e7;--bad:#c62828;--bad-soft:#fdecec;--mark:#ffe58a;
+  --accent:var(--html);--accent-soft:var(--html-soft);--accent-ink:var(--html-ink);
+  --code-bg:#1e1d2b;--code-fg:#e9e7f3;--code-dim:#8e8ba6;--code-edge:#2d2b40;--code-tab:#17161f;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Liberation Mono",monospace;
+  --shadow:0 1px 2px rgba(40,30,10,.05),0 8px 24px rgba(40,30,10,.07);
+}
+html[data-theme="dark"]{
+  --bg:#15141c;--surface:#1f1d29;--surface-2:#292735;--fg:#f3f1eb;--muted:#aaa6ba;--line:#363241;
+  --html:#ff8a4c;--html-soft:#3b2418;--html-ink:#ffb48c;
+  --css:#7aa7ff;--css-soft:#1a2442;--css-ink:#a9c6ff;
+  --ok:#5ad27f;--ok-soft:#163222;--bad:#ff7b7b;--bad-soft:#3b1c20;--mark:#6b5512;
+  --code-bg:#100f17;--code-edge:#2a283a;--code-tab:#0b0a10;--shadow:none;
+}
+.slide[data-part="css"]{--accent:var(--css);--accent-soft:var(--css-soft);--accent-ink:var(--css-ink)}
+
+/* =========================================================
+   Stage + slides (fixed 1280x720, scaled to fit the screen)
+   ========================================================= */
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0910}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body:not(.mouse){cursor:none}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;padding:44px 64px 68px;background:var(--bg);color:var(--fg);
+  display:flex;flex-direction:column;overflow:hidden;font-size:26px;line-height:1.4;
+  opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+.slide.active{opacity:1;visibility:visible;transition:opacity .3s ease}
+.kicker{margin:0 0 4px;font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.slide h2{margin:0 0 20px;font-size:42px;line-height:1.12;font-weight:800;letter-spacing:-.015em}
+.slide h3{margin:0 0 8px;font-size:24px;line-height:1.2}
+.slide p{margin:0}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}
+.slide code{font-family:var(--mono);font-size:.84em;background:var(--accent-soft);color:var(--accent-ink);padding:.06em .32em;border-radius:6px;white-space:nowrap}
+.accent{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:21px}.xs{font-size:17px}.lead{font-size:29px;line-height:1.35}
+kbd{font-family:var(--mono);font-size:.8em;padding:.08em .45em;border-radius:6px;border:1px solid var(--line);border-bottom-width:3px;background:var(--surface);color:var(--fg)}
+.row{display:flex;gap:22px;min-height:0}
+.grow{flex:1;min-width:0;min-height:0}
+.fill{flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px;box-shadow:var(--shadow)}
+.card.tight{padding:14px 18px}
+.tip{background:var(--accent-soft);border-left:5px solid var(--accent);border-radius:4px 14px 14px 4px;padding:11px 18px;font-size:21px;line-height:1.4}
+.tip.good{--accent:var(--ok);--accent-soft:var(--ok-soft);--accent-ink:var(--ok)}
+.tip.bad{--accent:var(--bad);--accent-soft:var(--bad-soft);--accent-ink:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-weight:700;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:6px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:19px}
+ul.list,ol.list{margin:0;padding-left:1.15em}
+.list li{margin:6px 0}
+ol.steps{list-style:none;counter-reset:st;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+ol.steps>li{counter-increment:st;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+ol.steps>li::before{content:counter(st);width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;margin-top:-2px}
+ul.ticks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ul.ticks li{padding-left:36px;position:relative}
+ul.ticks li::before{content:"✓";position:absolute;left:4px;top:0;color:var(--ok);font-weight:900}
+
+/* ---------- footer ---------- */
+.foot{position:absolute;left:64px;right:64px;bottom:20px;display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:var(--muted);letter-spacing:.05em}
+.foot .bar{position:absolute;left:-64px;right:-64px;bottom:-20px;height:5px;background:var(--line)}
+.foot .bar i{display:block;height:100%;background:var(--accent)}
+
+/* ---------- fragments (step-by-step reveals) ---------- */
+.frag:not(.keep){opacity:0;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease}
+.frag.shown:not(.keep){opacity:1;transform:none}
+
+/* =========================================================
+   Code blocks + syntax colours (VS Code Dark+ style)
+   ========================================================= */
+.cb{background:var(--code-bg);color:var(--code-fg);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--code-edge);min-width:0;min-height:0}
+.cb-tab{display:flex;align-items:center;gap:10px;padding:7px 14px;font:600 14px var(--sans);color:var(--code-dim);background:var(--code-tab);border-bottom:1px solid var(--code-edge);flex:none}
+.fi{font:800 12px var(--mono);padding:2px 6px;border-radius:5px;background:#e4572e;color:#fff}
+.fi.fi-css{background:#2965f1}
+.cb pre{margin:0;padding:12px 0;font-family:var(--mono);font-size:var(--fs,22px);line-height:1.5;overflow:auto}
+.cb code,.editor code{display:block;font:inherit;background:none;color:inherit;padding:0;border-radius:0;white-space:pre}
+.cb .line{display:block;padding:0 18px 0 14px;white-space:pre;border-left:4px solid transparent}
+.cb.ln pre{counter-reset:ln}
+.cb.ln .line::before{counter-increment:ln;content:counter(ln);display:inline-block;width:1.4em;margin-right:16px;text-align:right;color:#5d5a75}
+.cb .line.hl,.cb .line.hl-step.shown{background:rgba(255,209,102,.14);border-left-color:#ffd166}
+.cb .line.bug.shown{background:rgba(255,107,107,.18);border-left-color:#ff6b6b}
+.cb .line.bug,.cb .line.hl-step{transition:background .3s}
+.t-tag{color:#569cd6}.t-attr{color:#9cdcfe}.t-str{color:#ce9178}.t-com{color:#6a9955;font-style:italic}.t-pun{color:#8f8f9c}
+.t-sel{color:#d7ba7d}.t-prop{color:#9cdcfe}.t-val{color:#ce9178}.t-num{color:#b5cea8}.t-at{color:#c586c0}.t-fn{color:#dcdcaa}
+
+/* =========================================================
+   Live demos: editable code + real browser preview (iframe)
+   ========================================================= */
+.live{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1}
+.live-grid{display:grid;gap:16px;flex:1;min-height:0}
+.live-code{display:flex;flex-direction:column;background:var(--code-bg);border-radius:14px;overflow:hidden;border:1px solid var(--code-edge);min-width:0;min-height:0}
+.ed-hint{font-weight:500;color:#6f6c88;font-size:12.5px}
+.mini{margin-left:auto;font:600 12.5px var(--sans);color:#cfcde0;background:#2b2a3b;border:1px solid #3a384e;border-radius:7px;padding:3px 10px;cursor:pointer}
+.mini:hover{background:#38364c}
+.editor{position:relative;flex:1;min-height:0}
+.editor pre,.editor textarea{position:absolute;inset:0;margin:0;padding:12px 16px;font-family:var(--mono);font-size:var(--fs,19px);line-height:1.5;
+  white-space:pre;tab-size:4;border:0;letter-spacing:0;font-variant-ligatures:none;word-wrap:normal;overflow-wrap:normal}
+.editor pre{overflow:hidden;color:var(--code-fg);pointer-events:none}
+.editor textarea{width:100%;height:100%;background:transparent;color:transparent;caret-color:#ffffff;resize:none;outline:none;overflow:auto;-webkit-text-fill-color:transparent}
+.editor textarea::selection{background:rgba(122,167,255,.35)}
+.editor textarea:focus{box-shadow:inset 0 0 0 2px rgba(122,167,255,.55)}
+.live-out{display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);min-width:0;min-height:0}
+.bbar{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#e9e9ef;border-bottom:1px solid #d6d6de;font:13px var(--sans);color:#333;flex:none}
+.bbar .dots{display:flex;gap:5px;flex:none}
+.bbar .dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.bbar .dots i:nth-child(2){background:#febc2e}.bbar .dots i:nth-child(3){background:#28c840}
+.bbar .btab{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;background:#fff;padding:3px 12px;border-radius:7px 7px 0 0;box-shadow:0 -1px 0 #d6d6de}
+.bbar .url{flex:1;min-width:0;background:#fff;border-radius:6px;padding:3px 10px;color:#555;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12.5px var(--mono)}
+.bbar .url.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{background:#ffe066}100%{background:#fff}}
+.css-toggle{flex:none;font:800 12.5px var(--sans);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;background:#8a8798;color:#fff}
+.css-toggle.on{background:#1d4ed8}
+.fwrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff}
+.fwrap iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff;display:block}
+
+/* =========================================================
+   Tables on slides
+   ========================================================= */
+table.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:21px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tt th{text-align:left;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:9px 16px;background:var(--surface-2)}
+.tt td{padding:8px 16px;border-top:1px solid var(--line);vertical-align:middle}
+.tt.compact td{padding:5px 16px}
+.wrapcode code{white-space:normal}
+.tt hr{width:140px;margin:6px 0;border:0;border-top:2px solid var(--fg)}
+
+/* =========================================================
+   Quiz
+   ========================================================= */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{display:flex;gap:16px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px 20px;font-size:24px;transition:all .35s ease}
+.opt .letter{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:19px;font-weight:800;flex:none;transition:all .35s}
+.opt.correct.shown{border-color:var(--ok);background:var(--ok-soft)}
+.opt.correct.shown .letter{background:var(--ok);color:#fff}
+.opts:has(.correct.shown) .opt:not(.correct){opacity:.38}
+.explain{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 22px;font-size:23px;display:flex;gap:22px;align-items:center}
+.explain .ok-badge{flex:none;background:var(--ok);color:#fff;font-weight:800;font-size:16px;letter-spacing:.06em;padding:6px 12px;border-radius:999px}
+.mini-table{border-collapse:collapse;flex:none}
+.mini-table td{width:58px;height:30px;border:2px solid var(--accent);background:var(--accent-soft)}
+
+/* section dividers */
+.s-divider{background:var(--div);color:#fff;justify-content:center;--div:#c2410c}
+.s-divider[data-part="css"]{--div:#1d4ed8}
+.s-divider .kicker{color:rgba(255,255,255,.78)}
+.s-divider h1{font-size:92px;line-height:1;margin:8px 0 12px;font-weight:900;letter-spacing:-.025em}
+.s-divider .sub{font-size:32px;color:rgba(255,255,255,.88)}
+.div-num{position:absolute;right:50px;bottom:-60px;font-size:380px;font-weight:900;line-height:1;color:rgba(255,255,255,.12);letter-spacing:-.04em}
+.journey{display:flex;flex-wrap:wrap;gap:10px;margin-top:40px;max-width:1080px}
+.journey span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:8px 14px;font-size:19px;font-weight:700;line-height:1.2}
+.journey span small{display:block;font:500 13px var(--mono);opacity:.8;margin-top:3px}
+.journey .arr{background:none;border:0;padding:8px 0;opacity:.6}
+
+
+/* break */
+.s-break{justify-content:center;align-items:center;text-align:center}
+.countdown{display:flex;flex-direction:column;align-items:center;gap:16px}
+.cd-time{font:800 170px/1 var(--mono);letter-spacing:-.04em;color:var(--fg)}
+.countdown.done .cd-time{color:var(--ok)}
+.cd-btns{display:flex;gap:10px}
+.cd-btns button{font:700 18px var(--sans);padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.cd-btns button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* end slide */
+.s-end{background:linear-gradient(135deg,#140d26,#1f1240 60%,#16245a);color:#fff;justify-content:center;align-items:center;text-align:center}
+.s-end h1{font-size:96px;margin:0 0 8px;font-weight:900;letter-spacing:-.02em}
+.s-end .sub{font-size:30px;color:#ffd8a8}
+
+/* =========================================================
+   UI outside the stage
+   ========================================================= */
+.overlay{position:fixed;inset:0;background:rgba(8,7,12,.84);display:none;z-index:30;align-items:center;justify-content:center;padding:4vh 4vw}
+.overlay.on{display:flex}
+.panel{background:#1d1b27;color:#eee;border-radius:16px;max-width:1150px;width:100%;max-height:92vh;overflow:auto;padding:22px 28px;font:16px/1.5 var(--sans)}
+.panel h3{margin:0 0 12px;font-size:20px}
+#menuList{columns:3 300px;column-gap:28px}
+.mgroup{break-inside:avoid;margin-bottom:14px}
+.mgroup h4{margin:0 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffb48c}
+.mgroup button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:#ddd;font:15px var(--sans);padding:3px 8px;border-radius:6px;cursor:pointer}
+.mgroup button span{color:#888;min-width:22px;text-align:right}
+.mgroup button:hover,.mgroup button.cur{background:#34314a;color:#fff}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
+.keys kbd{background:#2c2a3a;color:#fff;border-color:#4a475e}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:40}
+#black.on{display:block}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(20,18,28,.94);color:#fff;padding:10px 18px;border-radius:10px;font:15px var(--sans);opacity:0;transition:opacity .25s;z-index:50;pointer-events:none}
+#toast.on{opacity:1}
+#navBtns{position:fixed;right:14px;bottom:14px;display:flex;gap:6px;z-index:15;opacity:0;transition:opacity .3s;pointer-events:none}
+body.mouse #navBtns{opacity:.75;pointer-events:auto}
+#navBtns button{width:38px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(20,18,28,.75);color:#fff;font:18px var(--sans);cursor:pointer}
+
+@media (prefers-reduced-motion: reduce){
+  .slide,.frag{transition:none!important}
+}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{height:auto;overflow:visible;background:#fff}
+  #stage{position:static;transform:none!important;width:1280px;height:auto}
+  .slide{position:relative;opacity:1!important;visibility:visible!important;break-after:page;page-break-after:always;transition:none}
+  .frag:not(.keep){opacity:1!important;transform:none!important}
+  .overlay,#black,#toast,#navBtns,.hint{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* =========================================================
+   Code-along slides + "Try" buttons (from Lesson 02)
+   ========================================================= */
+.ca h2{font-size:32px;margin-bottom:12px}
+.ca .body{gap:12px}
+.ca .tip{font-size:19px;padding:8px 16px;flex:none}
+.tries{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
+.tries .lab{font:800 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 2px 0 10px}
+.tries .lab:first-child{margin-left:0}
+.try{font:700 16px var(--sans);padding:5px 14px;border-radius:999px;border:2px solid var(--bad);background:var(--surface);color:var(--bad);cursor:pointer;transition:background .2s,color .2s}
+.try:hover{background:var(--bad-soft)}
+.try.on{background:var(--bad);color:#fff}
+.try.on::after{content:" · undo";font-weight:600;opacity:.85}
+.seg{display:inline-flex;border:2px solid var(--accent);border-radius:999px;overflow:hidden}
+.seg .try{border:0;border-radius:0;color:var(--accent-ink);background:var(--surface);font:700 16px var(--mono);padding:5px 16px}
+.seg .try+.try{border-left:1px solid var(--line)}
+.seg .try:hover{background:var(--accent-soft)}
+.seg .try.on{background:var(--accent);color:#fff}
+.seg .try.on::after{content:none}
+
+/* =========================================================
+   Lesson 03 · display
+   One colour per display value, everywhere in the deck:
+   blue = block · orange = inline · purple = inline-block
+   The engine puts at1, at2 … on the slide as the steps are revealed.
+   The demo pictures are real elements with real display values,
+   so the browser itself shows what each value does.
+   ========================================================= */
+:root{--d-b:#1971c2;--d-i:#c2410c;--d-ib:#6741d9;--half:#8a5a00;--half-soft:#fff3bf}
+html[data-theme="dark"]{--d-b:#74c0fc;--d-i:#ffa94d;--d-ib:#b197fc;--half:#ffd43b;--half-soft:#3b3112}
+.slide[data-part="ib"]{--accent:#6741d9;--accent-soft:#efe9ff;--accent-ink:#5332c2}
+html[data-theme="dark"] .slide[data-part="ib"]{--accent:#b197fc;--accent-soft:#2a2342;--accent-ink:#d0bfff}
+.s-divider[data-part="ib"]{--div:#6741d9}
+.c-b{color:var(--d-b)}.c-i{color:var(--d-i)}.c-ib{color:var(--d-ib)}
+.dp{display:inline-block;font:800 20px/1.2 var(--mono);padding:5px 14px;border-radius:999px;color:#fff;white-space:nowrap;text-transform:none;letter-spacing:0}
+.dp-b{background:#1971c2}.dp-i{background:#c2410c}.dp-ib{background:#6741d9}
+.say{font-size:28px;line-height:1.35;font-weight:600}
+.say.small{font-size:21px;font-weight:500}
+.slide code.tcode{font:700 24px var(--mono);background:var(--code-bg);color:var(--code-fg);padding:8px 18px;border-radius:10px;white-space:nowrap}
+
+/* ---------- title ---------- */
+.s-title{background:radial-gradient(900px 420px at 50% 118%,rgba(151,117,250,.38),transparent 70%),linear-gradient(#0f1330,#1c1240);color:#fff;justify-content:center;align-items:center;text-align:center}
+.s-title .pill{background:rgba(255,255,255,.12);color:#e5dbff;font-size:20px}
+.s-title h1{font:800 124px/1 var(--mono);margin:20px 0 12px;letter-spacing:-.03em}
+.s-title .sub{font:700 40px var(--mono)}
+.s-title .meta{font-size:22px;color:#c9c3e6;margin-top:14px}
+.tl-b{color:#74c0fc}.tl-i{color:#ffa94d}.tl-ib{color:#b197fc}
+.hint{position:absolute;right:28px;bottom:18px;font-size:14px;color:#8d87ad}
+.hint kbd{background:transparent;color:#cfc9ec;border-color:#4b4570}
+.ico-trio{display:flex;gap:30px;margin-top:36px}
+.ico-trio figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;font:700 19px var(--mono)}
+
+/* ---------- little pictures for each display value ---------- */
+.ico{width:150px;height:92px;border-radius:12px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:7px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.ico .bar{height:16px;border-radius:4px;background:#4dabf7}
+.ico .ir{display:flex;gap:5px;align-items:flex-end}
+.ico .ir i{flex:1;height:9px;border-radius:3px;background:#ced4da}
+.ico .ir i.o{flex:0 0 36px;background:#ff922b}
+.ico .ir i.sq{flex:0 0 38px;height:34px;background:#9775fa;border-radius:5px}
+
+/* ---------- a mini web page (always white, like a real page) ---------- */
+.wp{position:relative;background:#fff;color:#1c1a27;border:1px solid var(--line);border-radius:14px;overflow:hidden;font:21px/1.5 var(--sans);padding:16px 22px}
+.x{position:relative;transition:margin .6s ease,padding .6s ease,box-shadow .6s ease}
+.xb{background:#d0ebff;border:2px solid #1971c2}
+.xi{background:rgba(255,169,77,.55);border:2px solid #e8590c}
+.xib{background:#e5dbff;border:2px solid #6741d9}
+
+/* ---------- the notebook ---------- */
+.nb{position:relative;background-color:#fffdf5;background-image:linear-gradient(to bottom,transparent 43px,#bcd3ec 43px);background-size:100% 44px;background-position:0 22px;
+  border:1px solid #e9dfc9;border-radius:12px;box-shadow:var(--shadow);padding:22px 26px 22px 86px;font:26px/44px var(--sans);color:#1c1a27;overflow:hidden}
+.nb::before{content:"";position:absolute;left:64px;top:0;bottom:0;border-left:2px solid #f3a0a0}
+.nb-blk{position:relative;outline:3px dashed transparent;outline-offset:-1px;transition:outline-color .4s,background .4s}
+.nb-h{font-weight:800}
+.nb-blk::after{content:"block";position:absolute;left:-82px;top:12px;font:800 13px/1 var(--mono);color:#fff;background:#1971c2;padding:4px 7px;border-radius:6px;opacity:0;transition:opacity .4s}
+.at1 .nb-blk{outline-color:#1971c2;background:rgba(208,235,255,.55)}
+.at1 .nb-blk::after{opacity:1}
+.nb-in{transition:background .4s,box-shadow .4s;border-radius:4px}
+.at2 .nb-in{background:rgba(255,169,77,.7);box-shadow:0 0 0 2px #e8590c}
+.mc{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.mc-b{--c:#1971c2}.mc-i{--c:#e8590c}.mc-ib{--c:#6741d9}
+
+/* ---------- the four tests: block (left) vs inline (right) ---------- */
+.guess{position:absolute;right:64px;top:50px;font:700 19px var(--sans);padding:7px 16px;border-radius:999px;background:var(--mark);color:#1c1a27;transition:opacity .3s}
+.at1 .guess{opacity:0}
+.tstrip{display:flex;align-items:center;gap:14px;flex:none;min-height:46px}
+.tlab{font:800 14px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mleg{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--muted);margin-left:auto}
+.mleg i{width:22px;height:22px;border-radius:4px;background:rgba(255,146,43,.45)}
+.tps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;flex:none}
+.tp{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tp-head{display:flex;align-items:center;gap:12px;height:36px}
+.tp-like{font-size:17px;color:var(--muted)}
+.tps .wp{height:244px}
+.vd{font-size:21px;font-weight:700;padding:8px 16px;border-radius:12px;line-height:1.3}
+.vd-yes{background:var(--ok-soft);color:var(--ok)}
+.vd-no{background:var(--bad-soft);color:var(--bad)}
+.vd-half{background:var(--half-soft);color:var(--half)}
+.vd-info{background:var(--surface-2);color:var(--fg)}
+
+/* test 1 · new line? First the plain sentence, then the same sentence with a box in it */
+.t-line .aft{display:none}
+.at1 .t-line .tp-b .bef,.at2 .t-line .tp-i .bef{display:none}
+.at1 .t-line .tp-b .aft,.at2 .t-line .tp-i .aft{display:block}
+
+/* "you asked for this, the browser ignored it" outlines */
+.gh{position:absolute;border:2px dashed #e03131;background:rgba(224,49,49,.06);border-radius:4px;opacity:0;transition:opacity .4s ease .3s;pointer-events:none;z-index:2}
+.gh span{position:absolute;font:800 13px/1 var(--sans);color:#c92a2a;background:#fff;padding:3px 6px;border-radius:6px;white-space:nowrap}
+
+/* test 2 · width + height */
+.at1 .t-size .tp-b .x,.at2 .t-size .tp-i .x{width:220px;height:70px}
+.gh-s{left:-2px;top:-2px;width:220px;height:70px}
+.gh-s span{right:4px;bottom:4px}
+.at2 .t-size .gh{opacity:1}
+.rsv{position:absolute;left:calc(100% + 2px);top:-2px;bottom:-2px;width:600px;border:2px dashed #1971c2;border-left:0;
+  background:repeating-linear-gradient(45deg,rgba(25,113,194,.14) 0 8px,transparent 8px 16px);opacity:0;transition:opacity .5s ease;
+  display:flex;align-items:center;padding-left:16px;font:800 16px/1.3 var(--sans);color:#1864ab;white-space:nowrap}
+.at3 .t-size .rsv{opacity:1}
+
+/* test 3 · margin (the orange glow is drawn exactly where the margin is) */
+.at1 .t-mar .tp-b .x{margin:24px;box-shadow:0 0 0 24px rgba(255,146,43,.38)}
+.at2 .t-mar .tp-i .x{margin:24px;box-shadow:-24px 0 0 rgba(255,146,43,.38),24px 0 0 rgba(255,146,43,.38)}
+.gh-t{left:-2px;right:-2px;bottom:calc(100% + 2px);height:24px}
+.gh-b{left:-2px;right:-2px;top:calc(100% + 2px);height:24px}
+.gh-t span,.gh-b span{left:50%;top:50%;transform:translate(-50%,-50%)}
+.at2 .t-mar .gh{opacity:1}
+
+/* test 4 · padding */
+.at1 .t-pad .tp-b .x,.at2 .t-pad .tp-i .x{padding:20px}
+
+/* ---------- scoreboards ---------- */
+table.sb{width:100%;border-collapse:separate;border-spacing:0;font-size:21px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sb th{text-align:left;padding:10px 16px;background:var(--surface-2);font-size:15px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.sb td{padding:11px 16px;border-top:1px solid var(--line);vertical-align:middle;line-height:1.3}
+.sb td:first-child{font-weight:700;width:230px}
+.sb .ok{color:var(--ok);font-weight:700}
+.sb .no{color:var(--bad);font-weight:700}
+.sb .half{color:var(--half);font-weight:700}
+.sb .ib{background:rgba(103,65,217,.07)}
+.same{display:inline-block;margin-left:8px;font:800 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:6px;color:#fff;vertical-align:2px}
+.same-b{background:#1971c2}.same-i{background:#c2410c}
+
+/* ---------- which tags are which ---------- */
+.bk{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.bk-b{border-color:#1971c2}.bk-i{border-color:#e8590c}.bk-q{border-color:#6741d9;border-style:dashed}
+.bk-h{display:flex;align-items:center;gap:12px;font-size:21px;font-weight:600;color:var(--muted)}
+.chips2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.slide .chips2 code{font-size:22px;padding:6px 12px;border-radius:10px}
+.slide .bk-b code{background:#d0ebff;color:#1864ab}
+.slide .bk-i code{background:#ffe8cc;color:#b03a0a}
+.slide .bk-q code{background:#e5dbff;color:#5332c2}
+
+/* ---------- Part 2: we want both (a menu bar, three ways) ---------- */
+.wbr{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:center}
+.wbr-lab{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.wbr .vd{font-size:19px;padding:6px 12px}
+.mbar{background:blue;text-align:center;padding:8px;border-radius:10px;font:600 18px/28px var(--sans)}
+.mi{color:#fff;background:red;border-radius:12px;padding:6px 14px;width:110px;height:40px;margin:6px;line-height:28px}
+.mi-b{display:block}.mi-i{display:inline}.mi-ib{display:inline-block}
+
+/* ---------- inline-block: the name, taken apart ---------- */
+.nmd{display:flex;justify-content:center;font:800 84px/1 var(--mono);margin:6px 0 92px;flex:none}
+.nmd>span{position:relative;padding:0 2px}
+.nmd .n-i{color:var(--d-i)}.nmd .n-b{color:var(--d-b)}.nmd .n-d{color:var(--muted)}
+.nmd .brk{position:absolute;left:6px;right:6px;top:calc(100% + 10px);height:14px;border:3px solid currentColor;border-top:0;border-radius:0 0 8px 8px}
+.nmd .bl{position:absolute;top:calc(100% + 32px);left:50%;transform:translateX(-50%);font:600 19px/1.3 var(--sans);text-align:center;white-space:nowrap}
+.nmd .bl b{display:block;font-size:24px;font-weight:800}
+.nmw{position:absolute;inset:0}  /* the step reveal wraps bracket + label, so .frag's transform never touches .bl's */
+.stk{display:inline-block;width:150px;height:70px;text-align:center;line-height:66px}
+
+/* ---------- you already used inline-block ---------- */
+.au .wp{font-size:22px;line-height:1.5}
+.au img{width:64px;height:64px;border-radius:50%;vertical-align:middle}
+.au input,.au button,.au select{font:20px var(--sans);vertical-align:middle}
+.au input{width:170px;height:44px;padding:0 10px;border:2px solid #868e96;border-radius:8px}
+.au button{width:100px;height:44px;border:0;border-radius:8px;background:#2b8a3e;color:#fff;font-weight:700}
+.au select{height:44px;padding:0 8px;border:2px solid #868e96;border-radius:8px}
+.au .wp input,.au .wp button,.au .wp select{pointer-events:none}  /* demo only: never steal the arrow keys */
+
+/* ---------- two small surprises ---------- */
+.gbx,.vbx{display:inline-block;background:#e5dbff;border:2px solid #6741d9;font:700 20px/1.35 var(--sans);text-align:center}
+.gbx{width:70px;padding:12px 0}
+.sp{transition:background .4s;border-radius:2px}
+.at1 .sp{background:rgba(224,49,49,.55)}
+.vbx{width:120px;padding:8px;margin-right:8px}
+.at2 .vbx{vertical-align:top}
+.sur .wp{height:190px}
+
+/* ---------- display lab ---------- */
+.dlab{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;flex:1;min-height:0}
+.dlab-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.dl-seg{display:flex;border:2px solid var(--accent);border-radius:999px;overflow:hidden;flex:none}
+.dl-seg button{flex:1;font:700 16px var(--mono);padding:9px 4px;border:0;background:var(--surface);color:var(--accent-ink);cursor:pointer}
+.dl-seg button+button{border-left:1px solid var(--line)}
+.dl-seg button:hover{background:var(--accent-soft)}
+.dl-seg button.on{background:var(--accent);color:#fff}
+.dl-cks{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.dl-ck{display:flex;align-items:center;gap:10px;font:700 17px var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}
+.dl-ck input{width:22px;height:22px;margin:0;accent-color:var(--accent);cursor:pointer}
+.dlab-view{display:flex;min-width:0;min-height:0}
+.dlab-view .live-out{flex:1}
+
+/* ---------- summary cards ---------- */
+.csg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex:1;min-height:0}
+.csc{background:var(--surface);border:1px solid var(--line);border-top:8px solid var(--c);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.csc-b{--c:#1971c2}.csc-i{--c:#e8590c}.csc-ib{--c:#6741d9}
+.csc .ico{box-shadow:none;border:1px solid var(--line)}
+.cs-think{font-size:24px;font-weight:800}
+.cs-l{margin:0;padding-left:1.1em;font-size:20px;line-height:1.4}
+.cs-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.slide .cs-ex code{font-size:17px}
+
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- =========================================================
+     TITLE + THE MYSTERY
+     ========================================================= -->
+<section class="slide s-title" data-title="display: block, inline, inline-block" data-nofoot>
+  <span class="pill">Lesson 03 · CSS</span>
+  <h1>display</h1>
+  <p class="sub"><span class="tl-b">block</span> · <span class="tl-i">inline</span> · <span class="tl-ib">inline-block</span></p>
+  <p class="meta">How boxes sit next to each other on a web page</p>
+  <div class="ico-trio">
+    <figure><div class="ico"><div class="bar"></div><div class="bar"></div><div class="bar"></div></div><figcaption class="tl-b">block</figcaption></figure>
+    <figure><div class="ico"><div class="ir"><i></i><i class="o"></i><i></i></div><div class="ir"><i></i><i></i><i class="o"></i></div><div class="ir"><i></i><i></i></div></div><figcaption class="tl-i">inline</figcaption></figure>
+    <figure><div class="ico"><div class="ir"><i></i><i class="sq"></i><i></i></div><div class="ir"><i></i><i></i><i></i></div></div><figcaption class="tl-ib">inline-block</figcaption></figure>
+  </div>
+  <p class="hint">Press <kbd>→</kbd> to start · <kbd>?</kbd> for help</p>
+</section>
+
+<section class="slide" data-part="build" data-title="A mystery in our menu" data-section="Mystery">
+  <p class="kicker">A mystery from our portfolio</p>
+  <h2>Why does CSS ignore our menu links?</h2>
+  <div class="body">
+    <div class="live" data-show="css" data-split="1fr 1.25fr" data-fs="19" data-zoom="0.75" data-url="index.html" data-title="Ranjit Shrestha | Portfolio" data-base="base-header">
+      <script type="text/x-html">
+<div class="header">
+    <p class="logo">Ranjit Shrestha</p>
+
+    <a href="#" class="nav-item">About</a>
+    <a href="#" class="nav-item">Skills</a>
+    <a href="#" class="nav-item">Projects</a>
+    <a href="#" class="nav-item">Education</a>
+    <a href="#" class="nav-item">Contact</a>
+</div>
+      </script>
+      <script type="text/x-css">
+.nav-item {
+    color: white;
+    font-weight: 600;
+    padding: 6px 14px;
+    background-color: red;
+    border-radius: 12px;
+}
+      </script>
+    </div>
+    <div class="tries"><span class="lab">Try</span><button type="button" class="try" data-from="    padding: 6px 14px;\n" data-to="    padding: 6px 14px;\n    width: 120px;\n">+ width: 120px</button><button type="button" class="try" data-from="    font-weight: 600;\n" data-to="    font-weight: 600;\n    height: 50px;\n">+ height: 50px</button><button type="button" class="try" data-from="    color: white;\n" data-to="    color: white;\n    margin-top: 30px;\n">+ margin-top: 30px</button><span class="xs muted" style="margin-left:10px">(The red is our hover colour, kept on so we can see each box.)</span></div>
+    <p class="say frag" data-step="1">Nothing moves! Our CSS is correct… so why? Today's answer is one word: <code>display</code>.</p>
+  </div>
+</section>
+
+
+<!-- =========================================================
+     PART 1 · BLOCK vs INLINE, side by side
+     ========================================================= -->
+<section class="slide s-divider" data-part="css" data-title="Part 1 · block vs inline" data-section="block vs inline" data-nofoot>
+  <div class="div-num" aria-hidden="true">01</div>
+  <p class="kicker">Part 1</p>
+  <h1>block vs inline</h1>
+  <p class="sub">The same tests, side by side</p>
+  <div class="journey">
+    <span>Meet the two</span><span class="arr">→</span><span>Test 1 · new line?</span><span class="arr">→</span><span>Test 2 · width &amp; height</span><span class="arr">→</span><span>Test 3 · margin</span><span class="arr">→</span><span>Test 4 · padding</span><span class="arr">→</span><span>Scoreboard</span><span class="arr">→</span><span>Which tags?</span>
+  </div>
+</section>
+
+<section class="slide story" data-part="css" data-title="Meet block and inline">
+  <p class="kicker">block vs inline · meet the two</p>
+  <h2>Two ways to sit on a page</h2>
+  <div class="body">
+    <div class="row fill" style="align-items:center;gap:30px">
+      <div class="nb" style="width:640px;flex:none">
+        <div class="nb-blk nb-h">My Saturday</div>
+        <div class="nb-blk">After class, we eat <b class="nb-in">momo</b> with <b class="nb-in">achar</b> and drink <b class="nb-in">hot tea</b>.</div>
+        <div class="nb-blk nb-h">My Sunday</div>
+        <div class="nb-blk">I practise <b class="nb-in">CSS</b> at home.</div>
+      </div>
+      <div class="col grow" style="gap:18px">
+        <div class="mc mc-b frag" data-step="1"><span class="dp dp-b">block</span><p class="say">takes a <b>whole row</b></p><p class="small muted">The next block starts on a new line, like the lines in your copy.</p></div>
+        <div class="mc mc-i frag" data-step="2"><span class="dp dp-i">inline</span><p class="say">is a <b>word</b> inside the row</p><p class="small muted">It sits next to other words, like a word you mark with a highlighter.</p></div>
+      </div>
+    </div>
+    <p class="say small frag" data-step="3">Now we test them <b>side by side</b>: the same sentence and the same CSS, four times.</p>
+  </div>
+</section>
+
+<!-- ---------- test 1 · new line? ---------- -->
+<section class="slide story" data-part="css" data-title="Test 1 · New line?">
+  <p class="kicker">block vs inline · test 1 of 4</p>
+  <h2>Does the box start a new line?</h2>
+  <span class="guess">🤔 Guess first!</span>
+  <div class="body t-line">
+    <div class="tps">
+      <div class="tp tp-b">
+        <div class="tp-head"><span class="dp dp-b">display: block</span><span class="tp-like">a <b>&lt;div&gt;</b> is block</span></div>
+        <script type="text/x-code" data-lang="html" data-fs="17">we eat <div class="box">momo</div> with achar.</script>
+        <div class="wp">
+          <div class="bef">Every Saturday after class,<br>we eat momo with achar.<br>Then we drink hot tea.</div>
+          <div class="aft">Every Saturday after class,<br>we eat <div class="x xb">momo</div> with achar.<br>Then we drink hot tea.</div>
+        </div>
+        <div class="vd vd-info frag" data-step="1"><b class="c-b">Yes!</b> It takes a whole row, so “with achar.” has to go below it.</div>
+      </div>
+      <div class="tp tp-i">
+        <div class="tp-head"><span class="dp dp-i">display: inline</span><span class="tp-like">a <b>&lt;b&gt;</b> is inline</span></div>
+        <script type="text/x-code" data-lang="html" data-fs="17">we eat <b class="box">momo</b> with achar.</script>
+        <div class="wp">
+          <div class="bef">Every Saturday after class,<br>we eat momo with achar.<br>Then we drink hot tea.</div>
+          <div class="aft">Every Saturday after class,<br>we eat <b class="x xi">momo</b> with achar.<br>Then we drink hot tea.</div>
+        </div>
+        <div class="vd vd-info frag" data-step="2"><b class="c-i">No.</b> It stays in the sentence, like a word.</div>
+      </div>
+    </div>
+    <p class="say frag" data-step="3"><b class="c-b">block</b> → a new line before and after · <b class="c-i">inline</b> → stays in the line</p>
+  </div>
+</section>
+
+<!-- ---------- test 2 · width and height ---------- -->
+<section class="slide story" data-part="css" data-title="Test 2 · width &amp; height">
+  <p class="kicker">block vs inline · test 2 of 4</p>
+  <h2>Give it a size: <code>width</code> and <code>height</code></h2>
+  <span class="guess">🤔 Guess first!</span>
+  <div class="body t-size">
+    <div class="tstrip"><span class="tlab">Add to both</span><code class="tcode"><span class="t-sel">.box</span> { <span class="t-prop">width</span>: <span class="t-num">220px</span>; <span class="t-prop">height</span>: <span class="t-num">70px</span>; }</code></div>
+    <div class="tps">
+      <div class="tp tp-b">
+        <div class="tp-head"><span class="dp dp-b">display: block</span><span class="tp-like">&lt;div class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <div class="x xb">momo<span class="rsv"><span>still its row:<br>nothing can sit here</span></span></div> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-yes frag" data-step="1">✓ Works: the box is 220 × 70</div>
+      </div>
+      <div class="tp tp-i">
+        <div class="tp-head"><span class="dp dp-i">display: inline</span><span class="tp-like">&lt;b class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <b class="x xi">momo<span class="gh gh-s"><span>220 × 70 ✗ ignored</span></span></b> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-no frag" data-step="2">✗ Ignored: it stays the size of the word</div>
+      </div>
+    </div>
+    <p class="say frag" data-step="3">Look again: a narrow <b class="c-b">block</b> still keeps its whole row.</p>
+    <p class="say small frag" data-step="4">That is why our Skills card sits <b>below</b> the About card, not next to it.</p>
+  </div>
+</section>
+
+<!-- ---------- test 3 · margin ---------- -->
+<section class="slide story" data-part="css" data-title="Test 3 · margin">
+  <p class="kicker">block vs inline · test 3 of 4</p>
+  <h2>Add <code>margin</code>: space outside the box</h2>
+  <span class="guess">🤔 Guess first!</span>
+  <div class="body t-mar">
+    <div class="tstrip"><span class="tlab">Add to both</span><code class="tcode"><span class="t-sel">.box</span> { <span class="t-prop">margin</span>: <span class="t-num">24px</span>; }</code><span class="mleg"><i></i>orange = the margin</span></div>
+    <div class="tps">
+      <div class="tp tp-b">
+        <div class="tp-head"><span class="dp dp-b">display: block</span><span class="tp-like">&lt;div class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <div class="x xb">momo</div> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-yes frag" data-step="1">✓ Space on all 4 sides: the lines move away</div>
+      </div>
+      <div class="tp tp-i">
+        <div class="tp-head"><span class="dp dp-i">display: inline</span><span class="tp-like">&lt;b class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <b class="x xi">momo<span class="gh gh-t"><span>✗ ignored</span></span><span class="gh gh-b"><span>✗ ignored</span></span></b> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-half frag" data-step="2">◐ Left &amp; right work. Top &amp; bottom are ignored.</div>
+      </div>
+    </div>
+    <p class="say frag" data-step="3"><b class="c-i">inline</b>: margin only on the left and right. That was our menu mystery!</p>
+  </div>
+</section>
+
+<!-- ---------- test 4 · padding ---------- -->
+<section class="slide story" data-part="css" data-title="Test 4 · padding">
+  <p class="kicker">block vs inline · test 4 of 4</p>
+  <h2>Add <code>padding</code>: space inside the box</h2>
+  <span class="guess">🤔 Guess first!</span>
+  <div class="body t-pad">
+    <div class="tstrip"><span class="tlab">Add to both</span><code class="tcode"><span class="t-sel">.box</span> { <span class="t-prop">padding</span>: <span class="t-num">20px</span>; }</code></div>
+    <div class="tps">
+      <div class="tp tp-b">
+        <div class="tp-head"><span class="dp dp-b">display: block</span><span class="tp-like">&lt;div class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <div class="x xb">momo</div> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-yes frag" data-step="1">✓ The box grows and pushes the lines away</div>
+      </div>
+      <div class="tp tp-i">
+        <div class="tp-head"><span class="dp dp-i">display: inline</span><span class="tp-like">&lt;b class="box"&gt;</span></div>
+        <div class="wp">Every Saturday after class,<br>we eat <b class="x xi">momo</b> with achar.<br>Then we drink hot tea.</div>
+        <div class="vd vd-half frag" data-step="2">◐ Left &amp; right push. Top &amp; bottom only cover the lines.</div>
+      </div>
+    </div>
+    <p class="say frag" data-step="3"><b class="c-i">inline</b> padding makes the colour bigger, not the space.</p>
+  </div>
+</section>
+
+<section class="slide" data-part="css" data-title="Scoreboard: block vs inline">
+  <p class="kicker">block vs inline · the scoreboard</p>
+  <h2>Four tests, two answers</h2>
+  <div class="body">
+    <table class="sb">
+      <thead><tr><th>Test</th><th><span class="dp dp-b">block</span></th><th><span class="dp dp-i">inline</span></th></tr></thead>
+      <tbody>
+        <tr class="frag" data-step="1"><td>Starts a new line?</td><td><b>Yes</b>, a whole row</td><td><b>No</b>, stays in the line</td></tr>
+        <tr class="frag" data-step="2"><td><code>width</code> &amp; <code>height</code></td><td class="ok">✓ works</td><td class="no">✗ ignored</td></tr>
+        <tr class="frag" data-step="3"><td><code>margin</code></td><td class="ok">✓ all 4 sides</td><td class="half">◐ left &amp; right only</td></tr>
+        <tr class="frag" data-step="4"><td><code>padding</code></td><td class="ok">✓ pushes the lines away</td><td class="half">◐ top &amp; bottom cover the lines</td></tr>
+      </tbody>
+    </table>
+    <div class="g2 frag" data-step="5">
+      <div class="mc mc-b"><p class="say"><b class="c-b">block</b> = a whole row</p><p class="small muted">like a heading in your copy</p></div>
+      <div class="mc mc-i"><p class="say"><b class="c-i">inline</b> = a word in a sentence</p><p class="small muted">it only takes the space its words need</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="css" data-title="Which tags are block or inline?">
+  <p class="kicker">block vs inline · the tags you know</p>
+  <h2>Every tag starts with a <code>display</code></h2>
+  <div class="body">
+    <div class="g2">
+      <div class="bk bk-b frag" data-step="1">
+        <div class="bk-h"><span class="dp dp-b">block</span><span>the big building parts</span></div>
+        <div class="chips2"><code>&lt;div&gt;</code><code>&lt;p&gt;</code><code>&lt;h1&gt; … &lt;h6&gt;</code><code>&lt;ul&gt;</code><code>&lt;ol&gt;</code><code>&lt;li&gt;</code><code>&lt;hr&gt;</code><code>&lt;form&gt;</code></div>
+      </div>
+      <div class="bk bk-i frag" data-step="2">
+        <div class="bk-h"><span class="dp dp-i">inline</span><span>small parts inside a sentence</span></div>
+        <div class="chips2"><code>&lt;a&gt;</code><code>&lt;b&gt;</code><code>&lt;strong&gt;</code><code>&lt;i&gt;</code><code>&lt;em&gt;</code><code>&lt;label&gt;</code><code>&lt;del&gt;</code></div>
+      </div>
+    </div>
+    <div class="bk bk-q frag" data-step="3">
+      <div class="bk-h"><span class="dp dp-ib">???</span><span>These sit in the line, but they take a size… wait for Part 2!</span></div>
+      <div class="chips2"><code>&lt;img&gt;</code><code>&lt;button&gt;</code><code>&lt;input&gt;</code><code>&lt;select&gt;</code></div>
+    </div>
+    <div class="tip frag" data-step="4">This is only where each tag <b>starts</b>. CSS can change any tag, for example <code>display: block;</code><br>Not sure? Right-click it → <b>Inspect</b> → <b>Computed</b> → look for <code>display</code>.</div>
+  </div>
+</section>
+
+
+<!-- =========================================================
+     PART 2 · INLINE-BLOCK
+     ========================================================= -->
+<section class="slide s-divider" data-part="ib" data-title="Part 2 · inline-block" data-section="inline-block" data-nofoot>
+  <div class="div-num" aria-hidden="true">02</div>
+  <p class="kicker">Part 2</p>
+  <h1>inline-block</h1>
+  <p class="sub">The best of both</p>
+  <div class="journey">
+    <span>We want both</span><span class="arr">→</span><span>Read the name</span><span class="arr">→</span><span>Same tests, three answers</span><span class="arr">→</span><span>You already met it</span><span class="arr">→</span><span>Two surprises</span><span class="arr">→</span><span>Your turn</span>
+  </div>
+</section>
+
+<section class="slide story" data-part="ib" data-title="We want both">
+  <p class="kicker">inline-block · the problem</p>
+  <h2>Our menu needs two things at once</h2>
+  <div class="body">
+    <div class="tstrip"><span class="tlab">We want</span><code class="tcode"><span class="t-sel">.nav-item</span> { <span class="t-prop">width</span>: <span class="t-num">110px</span>; <span class="t-prop">height</span>: <span class="t-num">40px</span>; <span class="t-prop">margin</span>: <span class="t-num">6px</span>; }</code><span class="tlab">and side by side</span></div>
+    <div class="wbr frag" data-step="1">
+      <div class="wbr-lab"><span class="dp dp-b">display: block</span><span class="vd vd-no">✓ size · ✗ not side by side</span></div>
+      <div class="mbar"><a class="mi mi-b">About</a><a class="mi mi-b">Skills</a><a class="mi mi-b">Contact</a></div>
+    </div>
+    <div class="wbr frag" data-step="2">
+      <div class="wbr-lab"><span class="dp dp-i">display: inline</span><span class="vd vd-no">✓ side by side · ✗ no size</span></div>
+      <div class="mbar"><a class="mi mi-i">About</a> <a class="mi mi-i">Skills</a> <a class="mi mi-i">Contact</a></div>
+    </div>
+    <div class="wbr frag" data-step="3">
+      <div class="wbr-lab"><span class="dp dp-ib">display: inline-block</span><span class="vd vd-yes">✓ side by side · ✓ size</span></div>
+      <div class="mbar"><a class="mi mi-ib">About</a> <a class="mi mi-ib">Skills</a> <a class="mi mi-ib">Contact</a></div>
+    </div>
+    <p class="say frag" data-step="4"><b class="c-ib">inline-block</b> = side by side <b>and</b> a real size.</p>
+  </div>
+</section>
+
+<section class="slide story" data-part="ib" data-title="Read the name">
+  <p class="kicker">inline-block · read the name</p>
+  <h2>Two words, two jobs</h2>
+  <div class="body">
+    <div class="nmd">
+      <span class="n-i">inline<span class="nmw frag" data-step="1"><span class="brk"></span><span class="bl">outside<b>sits in the line</b></span></span></span><span class="n-d">-</span><span class="n-b">block<span class="nmw frag" data-step="2"><span class="brk"></span><span class="bl">inside<b>takes a size</b></span></span></span>
+    </div>
+    <div class="row frag" data-step="3" style="align-items:center;gap:26px">
+      <div class="wp" style="width:600px;flex:none">Every Saturday after class,<br>we eat <b class="x xib stk">momo</b> with achar.<br>Then we drink hot tea.</div>
+      <div class="col grow">
+        <p class="say">Like a <b class="c-ib">sticker</b> in your copy:</p>
+        <p class="say small">it sits in the line like a word, but it has its own size. The line grows to make room for it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="ib" data-title="Scoreboard: all three">
+  <p class="kicker">inline-block · the 4 tests again</p>
+  <h2>Four tests, three answers</h2>
+  <div class="body">
+    <table class="sb">
+      <thead><tr><th>Test</th><th><span class="dp dp-b">block</span></th><th><span class="dp dp-i">inline</span></th><th><span class="dp dp-ib">inline-block</span></th></tr></thead>
+      <tbody>
+        <tr><td>Starts a new line?</td><td><b>Yes</b>, a whole row</td><td><b>No</b>, stays in the line</td><td class="ib"><span class="frag" data-step="1"><b>No</b>, stays in the line <span class="same same-i">like inline</span></span></td></tr>
+        <tr><td><code>width</code> &amp; <code>height</code></td><td class="ok">✓ works</td><td class="no">✗ ignored</td><td class="ib ok"><span class="frag" data-step="2">✓ works <span class="same same-b">like block</span></span></td></tr>
+        <tr><td><code>margin</code></td><td class="ok">✓ all 4 sides</td><td class="half">◐ left &amp; right only</td><td class="ib ok"><span class="frag" data-step="3">✓ all 4 sides <span class="same same-b">like block</span></span></td></tr>
+        <tr><td><code>padding</code></td><td class="ok">✓ pushes the lines away</td><td class="half">◐ top &amp; bottom cover the lines</td><td class="ib ok"><span class="frag" data-step="4">✓ pushes the lines away <span class="same same-b">like block</span></span></td></tr>
+      </tbody>
+    </table>
+    <p class="say frag" data-step="5"><b class="c-ib">inline-block</b> = sits like <b class="c-i">inline</b>, takes a size like <b class="c-b">block</b>.</p>
+  </div>
+</section>
+
+<section class="slide story au" data-part="ib" data-title="You already used inline-block">
+  <p class="kicker">inline-block · you already met it</p>
+  <h2>These tags already work like <code>inline-block</code></h2>
+  <div class="body">
+    <div class="wp">My photo: <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23a5d8ff'/%3E%3Ccircle cx='100' cy='82' r='38' fill='%231c3d5a'/%3E%3Cpath d='M28 200c4-52 36-80 72-80s68 28 72 80z' fill='%231c3d5a'/%3E%3C/svg%3E" alt="photo"> Name: <input type="text" value="Ranjit" readonly tabindex="-1" aria-label="Name"> <button type="button" tabindex="-1">Save</button> City: <select tabindex="-1" aria-label="City"><option>Kathmandu</option></select></div>
+    <p class="say frag" data-step="1"><code>&lt;img&gt;</code> <code>&lt;input&gt;</code> <code>&lt;button&gt;</code> <code>&lt;select&gt;</code> sit in the line <b>and</b> take a width and height.</p>
+    <div class="tip frag" data-step="2"><b>&lt;img&gt; is a special one.</b> Its display says inline, but it takes <code>width</code> and <code>height</code> like inline-block. That is why <code>.main&gt;img { width: 300px; }</code> worked on our photo.</div>
+  </div>
+</section>
+
+<section class="slide story sur" data-part="ib" data-title="Two small surprises">
+  <p class="kicker">inline-block · two small surprises</p>
+  <h2>Two things that will surprise you</h2>
+  <div class="body">
+    <div class="g2">
+      <div class="col">
+        <h3>1 · A small gap between the boxes</h3>
+        <div class="wp"><span class="gbx">1</span><span class="sp"> </span><span class="gbx">2</span><span class="sp"> </span><span class="gbx">3</span></div>
+        <script type="text/x-code" data-lang="html" data-fs="17">
+<div class="box">1</div>
+<div class="box">2</div>
+<div class="box">3</div>
+        </script>
+        <p class="say small frag" data-step="1">The gap is the <b>space</b> between the tags in your HTML, like the space between words. It is normal!</p>
+      </div>
+      <div class="col">
+        <h3>2 · They line up on the text line</h3>
+        <div class="wp"><span class="vbx">HTML</span><span class="vbx">CSS<br>makes it<br>pretty</span><span class="vbx">C<br>code</span></div>
+        <code class="tcode frag" data-step="2" style="align-self:flex-start"><span class="t-prop">vertical-align</span>: <span class="t-val">top</span>;</code>
+        <p class="say small frag" data-step="2">Different heights? The boxes line up on their <b>last line of words</b>. <code>vertical-align: top;</code> lines up their tops.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="ib" data-title="Your turn: display lab">
+  <p class="kicker">Your turn · display lab</p>
+  <h2>Click a value, tick a box, watch the momo</h2>
+  <div class="body">
+    <div class="dlab" data-start="inline">
+      <script type="text/x-html">
+<p>Every Saturday after class, my friends and I walk to the small shop near our college. We eat <b class="box">momo</b> with spicy achar and drink hot milk tea. Then we walk back to class and talk about our websites.</p>
+      </script>
+      <div class="dlab-side">
+        <div class="dl-seg" role="group" aria-label="display value"><button type="button" data-v="block">block</button><button type="button" data-v="inline">inline</button><button type="button" data-v="inline-block">inline-block</button></div>
+        <div class="dl-cks">
+          <label class="dl-ck"><input type="checkbox" data-p="width: 200px" checked> width: 200px</label>
+          <label class="dl-ck"><input type="checkbox" data-p="height: 60px" checked> height: 60px</label>
+          <label class="dl-ck"><input type="checkbox" data-p="margin: 20px"> margin: 20px</label>
+          <label class="dl-ck"><input type="checkbox" data-p="padding: 20px"> padding: 20px</label>
+        </div>
+        <div class="cb"><div class="cb-tab"><span class="fi fi-css">#</span><span>style.css</span></div><pre style="--fs:18px"><code class="dl-code"></code></pre></div>
+      </div>
+      <div class="dlab-view"></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- =========================================================
+     BACK TO OUR PORTFOLIO (the students' own code)
+     ========================================================= -->
+<section class="slide ca" data-part="build" data-title="Fix 1 · the menu" data-section="Our portfolio">
+  <p class="kicker">Back to our portfolio · fix 1 of 3</p>
+  <h2>Mystery solved: make the menu links <code>inline-block</code></h2>
+  <div class="body">
+    <div class="live" data-show="css" data-split="1fr 1.25fr" data-fs="17" data-zoom="0.75" data-url="index.html" data-title="Ranjit Shrestha | Portfolio" data-base="base-header">
+      <script type="text/x-html">
+<div class="header">
+    <p class="logo">Ranjit Shrestha</p>
+
+    <a href="#" class="nav-item">About</a>
+    <a href="#" class="nav-item">Skills</a>
+    <a href="#" class="nav-item">Projects</a>
+    <a href="#" class="nav-item">Education</a>
+    <a href="#" class="nav-item">Contact</a>
+</div>
+      </script>
+      <script type="text/x-css">
+.nav-item {
+    color: white;
+    font-weight: 600;
+    padding: 6px 14px;
+    background-color: red;
+    border-radius: 12px;
+    width: 120px;
+    margin-top: 20px;
+    display: inline;
+}
+      </script>
+    </div>
+    <div class="tries"><span class="lab">Try</span><span class="seg" data-prop="display"><button type="button" class="try" data-val="inline">inline</button><button type="button" class="try" data-val="inline-block">inline-block</button><button type="button" class="try" data-val="block">block</button></span></div>
+    <div class="tip">A link is <b>inline</b>, so <code>width</code> and <code>margin-top</code> were ignored. With <code>inline-block</code> they work, and the links stay side by side.</div>
+  </div>
+</section>
+
+<section class="slide ca" data-part="build" data-title="Fix 2 · the hero buttons">
+  <p class="kicker">Back to our portfolio · fix 2 of 3</p>
+  <h2>Bigger buttons with real space above them</h2>
+  <div class="body">
+    <div class="live" data-show="css" data-split="1fr 1.25fr" data-fs="17" data-zoom="0.8" data-url="index.html" data-title="Ranjit Shrestha | Portfolio" data-base="base-hero">
+      <script type="text/x-html">
+<div class="main">
+    <p class="greeting">HELLO I'M</p>
+    <h1>Ranjit Shrestha</h1>
+    <p class="subtitle">BCA Student & Aspiring Web Developer</p>
+    <p class="intro">I am a first-semester BCA student from Kathmandu. I enjoy turning ideas into simple, friendly web pages with HTML and CSS.</p>
+
+    <a href="#" class="primary-btn">See My Projects</a>
+    <a href="#" class="secondary-btn">Contact Me</a>
+</div>
+      </script>
+      <script type="text/x-css">
+/* both buttons */
+.primary-btn,
+.secondary-btn {
+    padding: 12px 24px;
+    margin-top: 20px;
+    display: inline;
+}
+      </script>
+    </div>
+    <div class="tries"><span class="lab">Try</span><span class="seg" data-prop="display"><button type="button" class="try" data-val="inline">inline</button><button type="button" class="try" data-val="inline-block">inline-block</button><button type="button" class="try" data-val="block">block</button></span></div>
+    <div class="tip">With <code>inline-block</code>, <code>margin-top</code> and the bigger padding push the buttons down. Now you could delete <code>margin-bottom</code> from <code>.intro</code>.</div>
+  </div>
+</section>
+
+<section class="slide ca" data-part="build" data-title="Fix 3 · skill pills">
+  <p class="kicker">Back to our portfolio · fix 3 of 3</p>
+  <h2>Turn My Skills into pills</h2>
+  <div class="body">
+    <div class="live" data-show="css" data-split="1fr 1.25fr" data-fs="17" data-zoom="1" data-url="index.html" data-title="Ranjit Shrestha | Portfolio" data-base="base-skills">
+      <script type="text/x-html">
+<div class="main-background">
+    <div class="skill">
+        <h2>My Skills</h2>
+        <hr class="line">
+        <p>I Can use</p>
+        <ul>
+            <li>Html</li>
+            <li>CSS</li>
+            <li>C Programming</li>
+            <li>MS Word</li>
+            <li>Canva</li>
+        </ul>
+    </div>
+</div>
+      </script>
+      <script type="text/x-css">
+.skill li {
+    background-color: bisque;
+    color: brown;
+    padding: 6px 14px;
+    margin: 4px;
+    border-radius: 16px;
+    display: inline;
+}
+      </script>
+    </div>
+    <div class="tries"><span class="lab">Try</span><span class="seg" data-prop="display"><button type="button" class="try" data-val="inline">inline</button><button type="button" class="try" data-val="inline-block">inline-block</button><button type="button" class="try" data-val="block">block</button></span></div>
+    <div class="tip"><b>inline</b>: the pills on the second line cover the first line. <b>inline-block</b>: every pill gets real space. (The bullets go away too: only a normal list item gets a bullet.)</div>
+  </div>
+</section>
+
+
+<!-- =========================================================
+     QUICK CHECKS
+     ========================================================= -->
+<section class="slide" data-part="css" data-title="Quick check 1 · new line" data-section="Quick check">
+  <p class="kicker">Quick check · 1 / 4</p>
+  <h2>Which tag starts on a new line by itself?</h2>
+  <div class="body">
+    <div class="opts">
+      <div class="opt"><span class="letter">A</span><span><code>&lt;a&gt;</code></span></div>
+      <div class="opt"><span class="letter">B</span><span><code>&lt;b&gt;</code></span></div>
+      <div class="opt correct frag keep" data-step="1"><span class="letter">C</span><span><code>&lt;p&gt;</code></span></div>
+      <div class="opt"><span class="letter">D</span><span><code>&lt;i&gt;</code></span></div>
+    </div>
+    <div class="explain frag" data-step="1"><span class="ok-badge">C</span><span><code>&lt;p&gt;</code> is <b>block</b>: it takes a whole row. The other three are inline, like words.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-part="css" data-title="Quick check 2 · a narrow block">
+  <p class="kicker">Quick check · 2 / 4</p>
+  <h2>A <code>&lt;div&gt;</code> has <code>width: 200px;</code> Can the next <code>&lt;div&gt;</code> sit next to it?</h2>
+  <div class="body">
+    <div class="opts">
+      <div class="opt"><span class="letter">A</span><span>Yes, there is free space</span></div>
+      <div class="opt correct frag keep" data-step="1"><span class="letter">B</span><span>No: a block keeps its whole row</span></div>
+      <div class="opt"><span class="letter">C</span><span>Only if it has a margin</span></div>
+      <div class="opt"><span class="letter">D</span><span>Only if it is smaller</span></div>
+    </div>
+    <div class="explain frag" data-step="1"><span class="ok-badge">B</span><span>Even a narrow block owns its row. To put boxes side by side, use <code>display: inline-block;</code></span></div>
+  </div>
+</section>
+
+<section class="slide" data-part="css" data-title="Quick check 3 · width on a link">
+  <p class="kicker">Quick check · 3 / 4</p>
+  <h2><code>.nav-item { width: 150px; }</code> does nothing. What is the fix?</h2>
+  <div class="body">
+    <div class="opts">
+      <div class="opt"><span class="letter">A</span><span><code>height: 150px;</code></span></div>
+      <div class="opt correct frag keep" data-step="1"><span class="letter">B</span><span><code>display: inline-block;</code></span></div>
+      <div class="opt"><span class="letter">C</span><span><code>margin: auto;</code></span></div>
+      <div class="opt"><span class="letter">D</span><span><code>text-align: center;</code></span></div>
+    </div>
+    <div class="explain frag" data-step="1"><span class="ok-badge">B</span><span>A link is inline, so <code>width</code> is ignored. <code>inline-block</code> keeps it in the line <b>and</b> lets it take a size.</span></div>
+  </div>
+</section>
+
+<section class="slide" data-part="css" data-title="Quick check 4 · inline padding">
+  <p class="kicker">Quick check · 4 / 4</p>
+  <h2>An inline link gets <code>padding: 20px;</code> What happens at the top and bottom?</h2>
+  <div class="body">
+    <div class="opts">
+      <div class="opt"><span class="letter">A</span><span>Nothing at all</span></div>
+      <div class="opt"><span class="letter">B</span><span>It pushes the lines away</span></div>
+      <div class="opt correct frag keep" data-step="1"><span class="letter">C</span><span>The colour grows but covers the lines</span></div>
+      <div class="opt"><span class="letter">D</span><span>The link disappears</span></div>
+    </div>
+    <div class="explain frag" data-step="1"><span class="ok-badge">C</span><span>Inline padding makes the colour bigger, not the space. Need real space? Use <code>inline-block</code>.</span></div>
+  </div>
+</section>
+
+
+<!-- =========================================================
+     WRAP-UP
+     ========================================================= -->
+<section class="slide" data-part="css" data-title="Summary" data-section="Wrap-up">
+  <p class="kicker">Summary · remember this slide</p>
+  <h2>Three ways to sit on a page</h2>
+  <div class="body">
+    <div class="csg">
+      <div class="csc csc-b">
+        <div class="ico"><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+        <span class="dp dp-b">block</span>
+        <p class="cs-think">a whole row</p>
+        <ul class="cs-l"><li>starts on a <b>new line</b></li><li>full width, even when narrow</li><li><code>width</code> <code>height</code> <code>margin</code> <code>padding</code> ✓</li></ul>
+        <div class="cs-ex"><code>div</code><code>p</code><code>h1</code><code>ul</code><code>li</code><code>form</code></div>
+      </div>
+      <div class="csc csc-i">
+        <div class="ico"><div class="ir"><i></i><i class="o"></i><i></i></div><div class="ir"><i></i><i></i><i class="o"></i></div><div class="ir"><i></i><i></i></div></div>
+        <span class="dp dp-i">inline</span>
+        <p class="cs-think">a word in a sentence</p>
+        <ul class="cs-l"><li>stays <b>in the line</b></li><li>as wide as its words</li><li><code>width</code> <code>height</code> ✗ · top &amp; bottom space ✗</li></ul>
+        <div class="cs-ex"><code>a</code><code>b</code><code>strong</code><code>i</code><code>em</code><code>label</code></div>
+      </div>
+      <div class="csc csc-ib">
+        <div class="ico"><div class="ir"><i></i><i class="sq"></i><i></i></div><div class="ir"><i></i><i></i><i></i></div></div>
+        <span class="dp dp-ib">inline-block</span>
+        <p class="cs-think">a sticker in the sentence</p>
+        <ul class="cs-l"><li>stays <b>in the line</b></li><li>takes a <b>size</b> like a block</li><li><code>width</code> <code>height</code> <code>margin</code> <code>padding</code> ✓</li></ul>
+        <div class="cs-ex"><code>img</code><code>button</code><code>input</code><code>select</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="build" data-title="Homework">
+  <p class="kicker">Practice at home</p>
+  <h2>Homework</h2>
+  <div class="body">
+    <ol class="steps">
+      <li><div><b>Menu:</b> give <code>.nav-item</code> <code>display: inline-block;</code>, the same <code>width</code> for every link, and a <code>margin-top</code>.</div></li>
+      <li><div><b>Buttons:</b> make <code>.primary-btn</code> and <code>.secondary-btn</code> inline-block. Move the space from <code>.intro</code>'s <code>margin-bottom</code> to the buttons' <code>margin-top</code>.</div></li>
+      <li><div><b>Skill pills:</b> turn your My Skills list into pills with <code>.skill li { display: inline-block; }</code></div></li>
+      <li><div><b>Detective:</b> open any website, right-click → <b>Inspect</b> → <b>Computed</b> → <code>display</code>. Find one block, one inline and one inline-block.</div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide s-end" data-title="Questions &amp; thank you" data-nofoot>
+  <h1>Questions?</h1>
+  <p class="sub">धन्यवाद · Thank you!</p>
+</section>
+
+</div><!-- /#stage -->
+
+<!-- UI outside the stage -->
+<div class="overlay" id="menu"><div class="panel"><h3>All slides <span style="color:#888;font-weight:400;font-size:14px">· click to jump · Esc to close</span></h3><div id="menuList"></div></div></div>
+<div class="overlay" id="help"><div class="panel" style="max-width:640px"><h3>Keyboard shortcuts</h3>
+  <div class="keys">
+    <span><kbd>→</kbd> <kbd>Space</kbd> <kbd>PgDn</kbd></span><span>Next step / next slide (works with presentation clickers)</span>
+    <span><kbd>←</kbd> <kbd>PgUp</kbd></span><span>Previous</span>
+    <span><kbd>Home</kbd> <kbd>End</kbd></span><span>First / last slide</span>
+    <span><kbd>12</kbd> <kbd>Enter</kbd></span><span>Jump to slide 12</span>
+    <span><kbd>M</kbd></span><span>Slide menu</span>
+    <span><kbd>P</kbd></span><span>Presenter window (timer, next slide)</span>
+    <span><kbd>F</kbd></span><span>Fullscreen</span>
+    <span><kbd>D</kbd></span><span>Dark / light theme</span>
+    <span><kbd>B</kbd></span><span>Black screen</span>
+    <span><kbd>Esc</kbd></span><span>Leave a code editor / close menus</span>
+  </div>
+  <p style="color:#aaa;margin:14px 0 0">Code editors on slides are live: click into the code, type, and the preview updates. Press <kbd>Esc</kbd> to get the arrow keys back. The <b>Try</b> buttons change the code for you: click again to undo. Leaving a slide puts its code back. Print to PDF (Ctrl/⌘ + P) gives one slide per page.</p>
+</div></div>
+<div id="black"></div>
+<div id="toast"></div>
+<div id="navBtns"><button type="button" data-act="prev" aria-label="Previous">‹</button><button type="button" data-act="menu" aria-label="Slide menu">☰</button><button type="button" data-act="next" aria-label="Next">›</button></div>
+
+<!-- The students' portfolio CSS (copied from css-training/ranjit-portfolio/css/style.css).
+     The live slides add it to the preview without showing it in the editor. -->
+<script type="text/x-css" id="base-header">
+* {
+    box-sizing: border-box;
+    margin: 0px;
+    padding: 0px;
+}
+
+a {
+    text-decoration: none;
+}
+
+.header {
+    background-color: blue;
+    padding: 40px;
+    text-align: center;
+}
+
+.logo {
+    color: white;
+    font-size: 40px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+</script>
+<script type="text/x-css" id="base-hero">
+* {
+    box-sizing: border-box;
+    margin: 0px;
+    padding: 0px;
+}
+
+a {
+    text-decoration: none;
+}
+
+.main {
+    text-align: center;
+    padding: 40px;
+}
+
+.greeting {
+    color: orangered;
+    font-weight: 600;
+}
+
+.subtitle {
+    font-style: italic;
+    color: gray;
+}
+
+.intro {
+    margin-bottom: 20px;
+}
+
+.primary-btn {
+    background-color: orangered;
+    padding: 6px 12px;
+    border-radius: 16px;
+    color: white;
+}
+
+.secondary-btn {
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: 2px solid orangered;
+    color: orangered;
+}
+</script>
+<script type="text/x-css" id="base-skills">
+* {
+    box-sizing: border-box;
+    margin: 0px;
+    padding: 0px;
+}
+
+.main-background {
+    background-color: bisque;
+    padding: 60px 30px;
+    border-top: 2px solid orangered;
+}
+
+.line {
+    background-color: orangered;
+    border: none;
+    height: 2px;
+}
+
+.skill {
+    width: 400px;
+    background-color: white;
+    padding: 20px;
+    border-radius: 6px;
+    border: 1px solid rgb(215, 215, 215);
+    margin: auto;
+}
+</script>
+
+<script>
+(function(){
+'use strict';
+var W = 1280, H = 720;
+function $(s, r){ return (r || document).querySelector(s); }
+function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function mk(tag, cls){ var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+var stage = $('#stage');
+var slides = $$('.slide', stage);
+var N = slides.length;
+var cur = -1;
+
+/* ---------------------------------------------------------
+   Text helpers
+   --------------------------------------------------------- */
+function dedent(s){
+  s = s.replace(/\t/g, '    ').replace(/^\s*\n/, '').replace(/\s+$/, '');
+  var lines = s.split('\n');
+  var ind = Infinity;
+  lines.forEach(function(l){ if (l.trim()) ind = Math.min(ind, l.match(/^ */)[0].length); });
+  if (ind === Infinity) ind = 0;
+  return lines.map(function(l){ return l.slice(ind); }).join('\n');
+}
+
+/* ---------------------------------------------------------
+   Tiny HTML + CSS syntax highlighter
+   --------------------------------------------------------- */
+function tokHTML(src){
+  var out = [], i = 0, n = src.length;
+  function push(t, v){ if (v) out.push({t: t, v: v}); }
+  while (i < n){
+    if (src.startsWith('<!--', i)){
+      var e = src.indexOf('-->', i + 4); e = e < 0 ? n : e + 3;
+      push('com', src.slice(i, e)); i = e; continue;
+    }
+    var m = src[i] === '<' ? /^<(\/?)([a-zA-Z][\w-]*)/.exec(src.slice(i, i + 64)) : null;
+    if (m){
+      push('pun', '<' + m[1]); push('tag', m[2]); i += m[0].length;
+      while (i < n){
+        var rest = src.slice(i), mm;
+        if ((mm = /^\s+/.exec(rest))){ push('txt', mm[0]); i += mm[0].length; continue; }
+        if ((mm = /^\/?>/.exec(rest))){ push('pun', mm[0]); i += mm[0].length; break; }
+        if (rest[0] === '='){ push('pun', '='); i++; continue; }
+        if ((mm = /^"[^"]*"?|^'[^']*'?/.exec(rest))){ push('str', mm[0]); i += mm[0].length; continue; }
+        if ((mm = /^[^\s=>"'\/]+/.exec(rest))){ push('attr', mm[0]); i += mm[0].length; continue; }
+        push('txt', rest[0]); i++;
+      }
+      if (!m[1] && m[2].toLowerCase() === 'style'){
+        var j = src.toLowerCase().indexOf('</style', i); if (j < 0) j = n;
+        out.push.apply(out, tokCSS(src.slice(i, j))); i = j;
+      }
+      continue;
+    }
+    var k = src.indexOf('<', i + 1); if (k < 0) k = n;
+    push('txt', src.slice(i, k)); i = k;
+  }
+  return out;
+}
+function tokCSS(src){
+  var out = [], i = 0, n = src.length, depth = 0, inVal = false;
+  function push(t, v){ if (v) out.push({t: t, v: v}); }
+  while (i < n){
+    var rest = src.slice(i), m, c = rest[0];
+    if (rest.startsWith('/*')){
+      var e = src.indexOf('*/', i + 2); e = e < 0 ? n : e + 2;
+      push('com', src.slice(i, e)); i = e; continue;
+    }
+    if (c === '{'){ push('pun', '{'); depth++; inVal = false; i++; continue; }
+    if (c === '}'){ push('pun', '}'); depth = Math.max(0, depth - 1); inVal = false; i++; continue; }
+    if (depth === 0){
+      if ((m = /^@[\w-]+/.exec(rest))){ push('at', m[0]); i += m[0].length; continue; }
+      if ((m = /^[^{}\/]+/.exec(rest))){ push('sel', m[0]); i += m[0].length; continue; }
+      push('txt', c); i++; continue;
+    }
+    if (!inVal){
+      if ((m = /^\s+/.exec(rest))){ push('txt', m[0]); i += m[0].length; continue; }
+      if ((m = /^[\w-]+(?=\s*:)/.exec(rest))){ push('prop', m[0]); i += m[0].length; continue; }
+      if (c === ':'){ push('pun', ':'); inVal = true; i++; continue; }
+      if (c === ';'){ push('pun', ';'); i++; continue; }
+      if ((m = /^[^{}:;\/\s]+/.exec(rest))){ push('txt', m[0]); i += m[0].length; continue; }
+      push('txt', c); i++; continue;
+    }
+    if (c === ';'){ push('pun', ';'); inVal = false; i++; continue; }
+    if ((m = /^\s+/.exec(rest))){ push('txt', m[0]); i += m[0].length; continue; }
+    if ((m = /^#[0-9a-fA-F]{3,8}\b/.exec(rest))){ push('num', m[0]); i += m[0].length; continue; }
+    if ((m = /^-?(\d+\.?\d*|\.\d+)(px|em|rem|%|vh|vw|ms|s|deg|fr)?/.exec(rest))){ push('num', m[0]); i += m[0].length; continue; }
+    if ((m = /^"[^"]*"?|^'[^']*'?/.exec(rest))){ push('str', m[0]); i += m[0].length; continue; }
+    if ((m = /^[\w-]+(?=\()/.exec(rest))){ push('fn', m[0]); i += m[0].length; continue; }
+    if ((m = /^!?[\w-]+/.exec(rest))){ push('val', m[0]); i += m[0].length; continue; }
+    push('pun', c); i++;
+  }
+  return out;
+}
+function tokens(src, lang){ return lang === 'css' ? tokCSS(src) : tokHTML(src); }
+function hlString(src, lang){
+  return tokens(src, lang).map(function(tk){ return tk.t === 'txt' ? esc(tk.v) : '<span class="t-' + tk.t + '">' + esc(tk.v) + '</span>'; }).join('');
+}
+function toLines(toks){
+  var lines = [[]];
+  toks.forEach(function(tk){
+    tk.v.split('\n').forEach(function(p, k){
+      if (k) lines.push([]);
+      if (p) lines[lines.length - 1].push(tk.t === 'txt' ? esc(p) : '<span class="t-' + tk.t + '">' + esc(p) + '</span>');
+    });
+  });
+  return lines.map(function(l){ return l.join(''); });
+}
+function fileIcon(lang){ return '<span class="fi fi-' + lang + '">' + (lang === 'css' ? '#' : '&lt;/&gt;') + '</span>'; }
+function ranges(str){
+  var s = new Set();
+  (str || '').split(',').forEach(function(p){
+    p = p.trim(); if (!p) return;
+    var ab = p.split('-').map(Number), a = ab[0], b = ab[1] || ab[0];
+    for (var k = a; k <= b; k++) s.add(k);
+  });
+  return s;
+}
+
+/* ---------------------------------------------------------
+   Static code blocks:  <script type="text/x-code" data-lang="css">
+   --------------------------------------------------------- */
+$$('script[type="text/x-code"]').forEach(function(sc){
+  var lang = sc.dataset.lang || 'html';
+  var src = dedent(sc.textContent);
+  var box = mk('div', 'cb' + (sc.hasAttribute('data-ln') ? ' ln' : ''));
+  if (sc.getAttribute('style')) box.setAttribute('style', sc.getAttribute('style'));
+  if (sc.dataset.fs) box.style.setProperty('--fs', sc.dataset.fs + 'px');
+  if (sc.dataset.file){
+    var tab = mk('div', 'cb-tab');
+    tab.innerHTML = fileIcon(lang) + '<span>' + esc(sc.dataset.file) + '</span>';
+    box.appendChild(tab);
+  }
+  var hl = ranges(sc.dataset.hl), stepOf = new Map();
+  if (sc.dataset.stepLines) sc.dataset.stepLines.split('|').forEach(function(r, k){ ranges(r).forEach(function(ln){ stepOf.set(ln, k + 1); }); });
+  var bugs = sc.hasAttribute('data-bugs'), stepBase = +(sc.dataset.stepBase || 0);
+  var pre = mk('pre'), code = mk('code');
+  code.innerHTML = toLines(tokens(src, lang)).map(function(l, k){
+    var n = k + 1, cls = 'line', attr = '';
+    if (hl.has(n)) cls += ' hl';
+    if (stepOf.has(n)){ cls += ' frag keep ' + (bugs ? 'bug' : 'hl-step'); attr = ' data-step="' + (stepOf.get(n) + stepBase) + '"'; }
+    return '<span class="' + cls + '"' + attr + '>' + (l || '​') + '</span>';
+  }).join('');
+  pre.appendChild(code); box.appendChild(pre);
+  sc.parentNode.replaceChild(box, sc);
+});
+
+/* ---------------------------------------------------------
+   Live demos: editable code + real preview in an iframe
+   --------------------------------------------------------- */
+var AVATAR = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#a5d8ff"/><circle cx="100" cy="82" r="38" fill="#1c3d5a"/><path d="M28 200c4-52 36-80 72-80s68 28 72 80z" fill="#1c3d5a"/></svg>');
+var PROFILE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"> <rect width="400" height="400" fill="#fde2c8"/> <circle cx="200" cy="160" r="75" fill="#c2410c"/> <path d="M60 400 C60 295 125 255 200 255 C275 255 340 295 340 400 Z" fill="#c2410c"/> </svg>');
+var FILES = {'photo.jpg': AVATAR, 'images/profile.svg': PROFILE, 'images/me.jpg': PROFILE};
+
+function insertText(ta, text){
+  var ok = false;
+  try { ok = document.execCommand('insertText', false, text); } catch (e) {}
+  if (!ok){ ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+}
+function makeEditor(lang, value, onChange, fs){
+  var el = mk('div', 'editor'); if (fs) el.style.setProperty('--fs', fs + 'px');
+  var pre = mk('pre'), code = mk('code'); pre.setAttribute('aria-hidden', 'true'); pre.appendChild(code);
+  var ta = mk('textarea'); ta.value = value; ta.spellcheck = false;
+  ['wrap:off', 'autocomplete:off', 'autocorrect:off', 'autocapitalize:off'].forEach(function(p){ var kv = p.split(':'); ta.setAttribute(kv[0], kv[1]); });
+  ta.setAttribute('aria-label', lang.toUpperCase() + ' code editor');
+  function sync(){ pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; }
+  function paint(){ code.innerHTML = hlString(ta.value, lang) + '\n '; sync(); }
+  ta.addEventListener('input', function(){ paint(); onChange(ta.value); });
+  ta.addEventListener('scroll', sync);
+  ta.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ ta.blur(); e.stopPropagation(); return; }
+    if (e.key === 'Tab'){ e.preventDefault(); insertText(ta, '    '); return; }
+    var v = ta.value, s = ta.selectionStart, ls = v.lastIndexOf('\n', s - 1) + 1;
+    if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+      e.preventDefault();
+      var line = v.slice(ls, s), ind = (line.match(/^ */) || [''])[0];
+      if (/\{\s*$/.test(line)) ind += '    ';
+      insertText(ta, '\n' + ind); return;
+    }
+    if (e.key === '}' && s === ta.selectionEnd && /^ {4,}$/.test(v.slice(ls, s))){
+      e.preventDefault(); ta.setSelectionRange(s - 4, s); insertText(ta, '}');
+    }
+  });
+  el.appendChild(pre); el.appendChild(ta); paint();
+  return { el: el, setValue: function(v){ ta.value = v; paint(); onChange(v); }, getValue: function(){ return ta.value; } };
+}
+function chainCss(box){
+  var name = box.dataset.chain; if (!name) return '';
+  var s = '', list = $$('.live[data-chain="' + name + '"]');
+  for (var i = 0; i < list.length; i++){ if (list[i] === box) break; if (list[i]._st) s += list[i]._st.css + '\n'; }
+  return s;
+}
+function fixImgs(h){ return h.replace(/(<img\b[^>]*?\s)src="([^"]*)"/gi, function(m, pre, v){ return FILES[v] ? pre + 'src="' + FILES[v] + '"' : m; }); }
+function buildDoc(box){
+  var st = box._st;
+  var css = st.cssOn ? baseCss(box) + chainCss(box) + st.css : '';
+  var html = fixImgs(st.html);
+  var head = '<meta charset="utf-8">' + (css ? '<style>\n' + css + '\n</style>' : '');
+  if (/<html[\s>]/i.test(html)){
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function(m){ return m + head; })
+                                      : html.replace(/<html[^>]*>/i, function(m){ return m + '<head>' + head + '</head>'; });
+    return '<!DOCTYPE html>' + html;
+  }
+  return '<!DOCTYPE html><html><head>' + head + '</head><body>' + html + '</body></html>';
+}
+function renderUrl(o, action, method, q){
+  if (method !== 'GET'){
+    o.innerHTML = '<span class="u-act">' + esc(action) + '</span> <span class="u-note">sent with POST, so the data is NOT in the address</span>';
+  } else {
+    var pairs = q ? q.split('&') : [];
+    o.innerHTML = '<span class="u-act">' + esc(action) + '</span><span class="u-q">?</span>' + pairs.map(function(pr){
+      var i = pr.indexOf('='), k = i < 0 ? pr : pr.slice(0, i), v = i < 0 ? '' : pr.slice(i + 1);
+      return '<span class="u-k">' + esc(k) + '</span><span class="u-eq">=</span><span class="u-v' + (/pass/i.test(k) ? ' secret' : '') + '">' + esc(v) + '</span>';
+    }).join('<span class="u-amp">&amp;</span>');
+  }
+  o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash');
+}
+function splitCols(s){ return s.trim().split(/\s+/).map(function(x){ return 'minmax(0,' + x + ')'; }).join(' '); }
+
+function initLive(box){
+  function grab(t){ var s = box.querySelector('script[type="' + t + '"]'); return s ? dedent(s.textContent) : null; }
+  var html = grab('text/x-html');
+  if (html == null && box.dataset.htmlRef){ var r = document.getElementById(box.dataset.htmlRef); html = r ? dedent(r.textContent) : ''; }
+  var css = grab('text/x-css');
+  var show = box.dataset.show || (css != null ? 'css' : 'html');
+  var hasToggle = box.hasAttribute('data-toggle');
+  var st = { html: html || '', css: css || '', cssOn: !hasToggle };
+  var orig = { html: st.html, css: st.css };
+  box._st = st; box._orig = orig;
+  box.textContent = '';
+
+  var grid = mk('div', 'live-grid');
+  if (box.dataset.layout === 'col'){ grid.style.gridTemplateRows = splitCols(box.dataset.split || '1fr 1fr'); grid.style.gridTemplateColumns = 'minmax(0,1fr)'; }
+  else grid.style.gridTemplateColumns = splitCols(box.dataset.split || (show === 'none' ? '1fr' : '1fr 1fr'));
+
+  if (show !== 'none'){
+    var pane = mk('div', 'live-code'), tab = mk('div', 'cb-tab');
+    tab.innerHTML = fileIcon(show) + '<span>' + esc(box.dataset.file || (show === 'css' ? 'style.css' : 'index.html')) + '</span><span class="ed-hint">✎ click to edit</span>';
+    var rb = mk('button', 'mini'); rb.type = 'button'; rb.textContent = '↺ Reset'; rb.title = 'Put the original code back';
+    tab.appendChild(rb);
+    var editor = makeEditor(show, st[show], function(v){ st[show] = v; schedule(); }, box.dataset.fs);
+    rb.addEventListener('click', function(){ editor.setValue(orig[show]); if (box._resetTries) box._resetTries(); });
+    box._ed = editor;
+    pane.appendChild(tab); pane.appendChild(editor.el); grid.appendChild(pane);
+  }
+
+  var out = mk('div', 'live-out'), bar = mk('div', 'bbar');
+  bar.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span class="btab"></span><span class="url"></span>';
+  var btab = $('.btab', bar), url = $('.url', bar), tg = null;
+  if (hasToggle){
+    tg = mk('button', 'css-toggle'); tg.type = 'button';
+    tg.addEventListener('click', function(){ setCss(!st.cssOn); });
+    bar.appendChild(tg);
+  }
+  var fw = mk('div', 'fwrap'), ifr = mk('iframe');
+  ifr.title = 'Live preview';
+  var z = parseFloat(box.dataset.zoom || '1.15');
+  ifr.style.width = (100 / z) + '%'; ifr.style.height = (100 / z) + '%'; ifr.style.transform = 'scale(' + z + ')';
+  fw.appendChild(ifr); out.appendChild(bar); out.appendChild(fw); grid.appendChild(out); box.appendChild(grid);
+
+  var pageUrl = box.dataset.url || (show === 'html' && box.dataset.file) || 'index.html';
+  function setUrl(u, flash){ url.textContent = u; if (flash){ url.classList.remove('flash'); void url.offsetWidth; url.classList.add('flash'); } }
+  function setCss(on){ st.cssOn = on; if (tg){ tg.textContent = on ? 'CSS: ON' : 'CSS: OFF'; tg.classList.toggle('on', on); } render(); }
+  function render(){
+    var t = (st.html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1];
+    btab.textContent = (t && t.trim()) || box.dataset.title || pageUrl;
+    setUrl(pageUrl);
+    ifr.srcdoc = buildDoc(box);
+  }
+  var tm = null;
+  function schedule(){ clearTimeout(tm); tm = setTimeout(render, 220); }
+
+  ifr.addEventListener('load', function(){
+    var d, w;
+    try { d = ifr.contentDocument; w = ifr.contentWindow; } catch (e) { return; }
+    if (!d) return;
+    d.addEventListener('keydown', onKey);
+    d.addEventListener('click', function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (a){
+        e.preventDefault();
+        var href = a.getAttribute('href');
+        if (href.charAt(0) === '#'){ jumpTo(d, href); setUrl(pageUrl + href, true); return; }
+        setUrl(href, true); toast('Link → ' + href);
+      }
+    });
+    d.addEventListener('submit', function(e){
+      e.preventDefault();
+      var f = e.target, p = new URLSearchParams();
+      new w.FormData(f).forEach(function(v, k){ p.append(k, typeof v === 'string' ? v : (v.name || '')); });
+      var action = f.getAttribute('action') || pageUrl;
+      var method = (f.getAttribute('method') || 'GET').toUpperCase();
+      var q = p.toString();
+      setUrl(method === 'GET' ? action + '?' + q : action + '   (POST)', true);
+      if (box.dataset.urlOut){ var o = $(box.dataset.urlOut); if (o) renderUrl(o, action, method, q); }
+    });
+    if (box.dataset.scrollTo){
+      var t = d.querySelector(box.dataset.scrollTo);
+      if (t){
+        var y = Math.max(0, t.getBoundingClientRect().top + w.scrollY - 30);
+        try { w.scrollTo({top: y, left: 0, behavior: 'instant'}); } catch (e2) { w.scrollTo(0, y); }
+      }
+    }
+  });
+
+  box._render = render;
+  box._onFrag = function(on){ if (hasToggle) setCss(on); };
+  if (tg){ tg.textContent = 'CSS: OFF'; }
+  render();
+}
+$$('.live').forEach(initLive);
+
+/* ---------------------------------------------------------
+   Slide meta, fragments, footers
+   --------------------------------------------------------- */
+(function(){
+  var sec = '';
+  slides.forEach(function(s, i){
+    if (s.dataset.section) sec = s.dataset.section;
+    s._sec = sec;
+    var hd = $('h2', s) || $('h1', s);
+    s._title = (s.dataset.title || (hd ? hd.textContent : 'Slide ' + (i + 1))).trim();
+    var fr = $$('.frag', s), steps = [];
+    if (fr.some(function(f){ return f.dataset.step; })){
+      var m = new Map();
+      fr.forEach(function(f){ var k = +(f.dataset.step || 0); if (!m.has(k)) m.set(k, []); m.get(k).push(f); });
+      steps = Array.from(m.keys()).sort(function(a, b){ return a - b; }).map(function(k){ return m.get(k); });
+    } else steps = fr.map(function(f){ return [f]; });
+    s._steps = steps; s._shown = 0;
+    if (!s.hasAttribute('data-nofoot')){
+      var f = mk('div', 'foot');
+      f.innerHTML = '<span>' + esc(sec) + '</span><span>' + (i + 1) + ' / ' + N + '</span><div class="bar"><i style="width:' + ((i + 1) / N * 100).toFixed(2) + '%"></i></div>';
+      s.appendChild(f);
+    }
+  });
+})();
+
+function setStep(s, n){
+  s._shown = n;
+  s._steps.forEach(function(g, idx){
+    g.forEach(function(f){
+      var on = idx < n;
+      if (f.classList.contains('shown') !== on){ f.classList.toggle('shown', on); if (f._onFrag) f._onFrag(on); }
+    });
+  });
+  /* at1, at2 … on the slide drive the picture-story animations */
+  for (var k = 1; k <= s._steps.length; k++) s.classList.toggle('at' + k, k <= n);
+  try { s.dispatchEvent(new CustomEvent('step', {detail: n})); } catch (e) {}
+}
+
+/* ---------------------------------------------------------
+   Navigation
+   --------------------------------------------------------- */
+function blurAll(){
+  var a = document.activeElement;
+  if (a && a !== document.body){ try { a.blur(); } catch (e) {} }
+  if (a && a.tagName === 'IFRAME' && document.hasFocus()){ try { window.focus(); } catch (e) {} }
+}
+function go(i, mode){
+  i = Math.max(0, Math.min(N - 1, i));
+  var changed = i !== cur;
+  if (changed){
+    if (cur >= 0){ restoreTries(slides[cur]); slides[cur].classList.remove('active'); }
+    blurAll();
+  }
+  cur = i;
+  var s = slides[cur];
+  s.classList.add('active');
+  if (changed || mode) setStep(s, mode === 'end' ? s._steps.length : 0);
+  if (changed) $$('.live[data-chain]', s).forEach(function(l){ l._render(); });
+  try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) {}
+  updatePresenter();
+}
+function next(){
+  var s = slides[cur];
+  if (s._shown < s._steps.length){ setStep(s, s._shown + 1); updatePresenter(); }
+  else if (cur < N - 1) go(cur + 1, 'start');
+}
+function prev(){
+  var s = slides[cur];
+  if (s._shown > 0){ setStep(s, s._shown - 1); updatePresenter(); }
+  else if (cur > 0) go(cur - 1, 'end');
+}
+
+function fit(){
+  var s = Math.min(innerWidth / W, innerHeight / H);
+  stage.style.transform = 'translate(' + (innerWidth - W * s) / 2 + 'px,' + (innerHeight - H * s) / 2 + 'px) scale(' + s + ')';
+}
+addEventListener('resize', fit);
+
+/* ---------------------------------------------------------
+   Overlays, toast, theme
+   --------------------------------------------------------- */
+var toastEl = $('#toast'), toastT = null;
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove('on'); }, 1800); }
+function anyOverlay(){ return $$('.overlay.on').length > 0; }
+function closeOverlays(){ $$('.overlay.on').forEach(function(o){ o.classList.remove('on'); }); }
+function toggleOverlay(id){
+  var o = document.getElementById(id), was = o.classList.contains('on');
+  closeOverlays();
+  if (!was){
+    o.classList.add('on');
+    if (id === 'menu'){
+      $$('#menuList button').forEach(function(b){ b.classList.toggle('cur', +b.dataset.i === cur); });
+      var c = $('#menuList button.cur'); if (c) c.scrollIntoView({block: 'nearest'});
+    }
+  }
+}
+(function buildMenu(){
+  var h = '', last = null;
+  slides.forEach(function(s, i){
+    if (s._sec !== last){ if (last !== null) h += '</div>'; h += '<div class="mgroup"><h4>' + esc(s._sec) + '</h4>'; last = s._sec; }
+    h += '<button type="button" data-i="' + i + '"><span>' + (i + 1) + '</span>' + esc(s._title) + '</button>';
+  });
+  $('#menuList').innerHTML = h + '</div>';
+  $('#menuList').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-i]'); if (b){ closeOverlays(); go(+b.dataset.i); }
+  });
+})();
+$$('.overlay').forEach(function(o){ o.addEventListener('click', function(e){ if (e.target === o) closeOverlays(); }); });
+
+function setTheme(t){ document.documentElement.dataset.theme = t; try { localStorage.setItem('deck-theme', t); } catch (e) {} }
+try { var savedTheme = localStorage.getItem('deck-theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme; } catch (e) {}
+
+function toggleFullscreen(){
+  try {
+    var pr = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (pr && pr.catch) pr.catch(function(){ toast('Press F in the slides window to go fullscreen'); });
+  } catch (e) { toast('Fullscreen is not available here'); }
+}
+
+/* ---------------------------------------------------------
+   Presenter window (timer + next slide)
+   --------------------------------------------------------- */
+var pw = null, t0 = null;
+var PRES = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presenter view</title><style>' +
+  'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#16151d;color:#eee;display:flex;flex-direction:column;height:100vh}' +
+  'header{display:flex;gap:30px;align-items:flex-end;padding:14px 22px;background:#201f2b;border-bottom:1px solid #333}' +
+  '.big{font:700 32px ui-monospace,Menlo,Consolas,monospace}.lab{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#999;margin-bottom:2px}' +
+  'main{flex:1;overflow:auto;padding:18px 26px;font-size:21px;line-height:1.55}main h1{font-size:26px;margin:0 0 10px;color:#ffb48c}' +
+  'code{font-family:ui-monospace,Menlo,monospace;background:#2c2b3a;padding:1px 5px;border-radius:4px;font-size:.9em}' +
+  'kbd{font-family:ui-monospace,Menlo,monospace;border:1px solid #555;border-radius:4px;padding:0 4px;font-size:.85em}' +
+  'footer{padding:12px 22px;background:#201f2b;border-top:1px solid #333;font-size:17px;color:#bbb;display:flex;gap:12px;align-items:center}' +
+  'button{font:inherit;font-size:16px;padding:7px 16px;border-radius:8px;border:1px solid #555;background:#2c2b3a;color:#eee;cursor:pointer}' +
+  'button:hover{background:#3a3850}' +
+  '</style></head><body>' +
+  '<header><div><div class="lab">Slide</div><div class="big" id="num"></div></div>' +
+  '<div><div class="lab">Elapsed</div><div class="big" id="elapsed">0:00:00</div></div>' +
+  '<div style="flex:1"><div class="lab">Section</div><div id="section" style="font-size:17px"></div></div>' +
+  '<div style="text-align:right"><div class="lab">Clock</div><div class="big" id="clock"></div></div></header>' +
+  '<main><h1 id="title"></h1></main>' +
+  '<footer><button id="prev">◀ Prev</button><button id="next">Next ▶</button><button id="reset">Restart timer</button>' +
+  '<span id="step"></span><span style="margin-left:auto">Next slide: <b id="nexttitle" style="color:#eee"></b></span></footer>' +
+  '</body></html>';
+function openPresenter(){
+  try { pw = window.open('', 'deck-presenter', 'width=1000,height=720'); } catch (e) { pw = null; }
+  if (!pw){ toast('Pop-up blocked. Allow pop-ups for this file.'); return; }
+  try {
+    var d = pw.document;
+    d.open(); d.write(PRES); d.close();
+    d.addEventListener('keydown', onKey);
+    d.getElementById('prev').onclick = prev;
+    d.getElementById('next').onclick = next;
+    d.getElementById('reset').onclick = function(){ t0 = Date.now(); tick(); };
+    if (t0 === null) t0 = Date.now();
+    updatePresenter();
+  } catch (e) { pw = null; toast('Presenter view is not available here.'); }
+}
+function updatePresenter(){
+  if (!pw || pw.closed) return;
+  try {
+    var d = pw.document, s = slides[cur];
+    d.getElementById('num').textContent = (cur + 1) + ' / ' + N;
+    d.getElementById('title').textContent = s._title;
+    d.getElementById('section').textContent = s._sec;
+    d.getElementById('nexttitle').textContent = cur < N - 1 ? slides[cur + 1]._title : '(end)';
+    d.getElementById('step').textContent = s._steps.length ? 'Reveals: ' + s._shown + ' / ' + s._steps.length : '';
+    tick();
+  } catch (e) {}
+}
+function tick(){
+  if (!pw || pw.closed || t0 === null) return;
+  try {
+    var d = pw.document, sec = Math.floor((Date.now() - t0) / 1000);
+    d.getElementById('elapsed').textContent = Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    d.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  } catch (e) {}
+}
+setInterval(tick, 1000);
+
+/* ---------------------------------------------------------
+   Keyboard
+   --------------------------------------------------------- */
+var TYPING = /^(text|email|password|number|search|tel|url|date|datetime-local|time|month|week)$/i;
+function isTyping(t){
+  if (!t || !t.tagName) return false;
+  var tag = t.tagName.toUpperCase();
+  if (tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) return true;
+  if (tag === 'INPUT') return TYPING.test(t.type || 'text');
+  return false;
+}
+var numBuf = '', numT = null;
+function onKey(e){
+  var t = e.target, k = e.key;
+  if (isTyping(t)){ if (k === 'Escape') t.blur(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (t && t.tagName && t.tagName.toUpperCase() === 'BUTTON' && (k === ' ' || k === 'Enter')) return;
+  if (k === 'Escape'){ closeOverlays(); $('#black').classList.remove('on'); return; }
+  if (anyOverlay() && k !== 'm' && k !== 'M' && k !== '?') return;
+  if (k === 'Enter' && numBuf){ go(+numBuf - 1); numBuf = ''; e.preventDefault(); return; }
+  if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter'){ next(); e.preventDefault(); return; }
+  if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace'){ prev(); e.preventDefault(); return; }
+  if (k === 'Home'){ go(0); e.preventDefault(); return; }
+  if (k === 'End'){ go(N - 1); e.preventDefault(); return; }
+  if (/^[0-9]$/.test(k)){
+    numBuf += k; toast('Go to slide ' + numBuf + ' — press Enter');
+    clearTimeout(numT); numT = setTimeout(function(){ numBuf = ''; }, 2500); return;
+  }
+  switch (k.toLowerCase()){
+    case 'f': toggleFullscreen(); break;
+    case 'p': openPresenter(); break;
+    case 'm': case 'g': toggleOverlay('menu'); break;
+    case 'd': setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); break;
+    case 'b': case '.': $('#black').classList.toggle('on'); break;
+    case '?': case 'h': toggleOverlay('help'); break;
+  }
+}
+document.addEventListener('keydown', onKey);
+
+/* buttons, mouse, touch */
+$('#navBtns').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  var a = b.dataset.act; if (a === 'prev') prev(); else if (a === 'next') next(); else toggleOverlay('menu');
+});
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('button');
+  if (b) setTimeout(function(){ b.blur(); }, 0);
+});
+var mouseT = null;
+addEventListener('mousemove', function(){
+  document.body.classList.add('mouse'); clearTimeout(mouseT);
+  mouseT = setTimeout(function(){ document.body.classList.remove('mouse'); }, 2500);
+});
+var touchX = null;
+stage.addEventListener('touchstart', function(e){ touchX = e.touches[0].clientX; }, {passive: true});
+stage.addEventListener('touchend', function(e){
+  if (touchX === null) return;
+  var dx = e.changedTouches[0].clientX - touchX; touchX = null;
+  if (Math.abs(dx) > 60){ if (dx < 0) next(); else prev(); }
+});
+$('#black').addEventListener('click', function(){ $('#black').classList.remove('on'); });
+
+/* ---------------------------------------------------------
+   Widgets: break countdown + colour picker
+   --------------------------------------------------------- */
+$$('.countdown').forEach(function(c){
+  var total = (+c.dataset.min || 5) * 60, left = total, timer = null;
+  var disp = $('.cd-time', c), start = $('.cd-start', c);
+  function paint(){ disp.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); c.classList.toggle('done', left === 0); }
+  function stop(){ clearInterval(timer); timer = null; start.textContent = left === 0 ? 'Start' : 'Resume'; }
+  start.addEventListener('click', function(){
+    if (timer){ stop(); return; }
+    if (left === 0) left = total;
+    timer = setInterval(function(){ if (left > 0){ left--; paint(); } if (left === 0){ stop(); toast('Break is over: back to CSS! 🎨'); } }, 1000);
+    start.textContent = 'Pause'; paint();
+  });
+  $('.cd-add', c).addEventListener('click', function(){ left += 60; paint(); });
+  $('.cd-reset', c).addEventListener('click', function(){ left = total; stop(); start.textContent = 'Start'; paint(); });
+  paint();
+});
+(function(){
+  var cp = $('#cp'); if (!cp) return;
+  function upd(){
+    var v = cp.value, r = parseInt(v.slice(1, 3), 16), g = parseInt(v.slice(3, 5), 16), b = parseInt(v.slice(5, 7), 16);
+    $('#cp-hex').textContent = v;
+    $('#cp-rgb').textContent = 'rgb(' + r + ', ' + g + ', ' + b + ')';
+    var sm = $('#cp-sample'); sm.style.color = v; sm.style.borderColor = v;
+  }
+  cp.addEventListener('input', upd); upd();
+})();
+
+function jumpTo(d, href){
+  var t = href.length > 1 ? d.getElementById(href.slice(1)) : null, w = d.defaultView;
+  if (t && w) w.scrollTo(0, t.getBoundingClientRect().top + w.scrollY);  /* follows the page's scroll-behavior */
+}
+
+/* =========================================================
+   "Try" buttons and preview panes (from Lesson 02)
+   ========================================================= */
+
+/* ---------- "Try" buttons ---------- */
+function unesc(s){ return String(s || '').replace(/\\n/g, '\n'); }
+function liveOf(el){ var s = el.closest('.slide'); return s ? $('.live', s) : null; }
+function propRe(prop){ return new RegExp('(' + prop + ':\\s*)([^;]*)(;)'); }
+function markSeg(seg, val){ $$('.try', seg).forEach(function(b){ b.classList.toggle('on', b.dataset.val === val); }); }
+function applyTry(b, quiet){
+  var box = liveOf(b); if (!box || !box._ed) return false;
+  var v = box._ed.getValue(), nv = null, on = !b.classList.contains('on');
+  if (b.dataset.add != null){
+    var add = '\n' + unesc(b.dataset.add);
+    if (on) nv = v + add;
+    else if (v.indexOf(add) >= 0) nv = v.replace(add, '');
+  } else {
+    var f = unesc(b.dataset.from), t = unesc(b.dataset.to), a = on ? f : t;
+    if (v.indexOf(a) >= 0) nv = v.replace(a, on ? t : f);
+  }
+  if (nv === null){
+    b.classList.remove('on');
+    if (!quiet) toast('This code was changed by hand. Press ↺ Reset first.');
+    return false;
+  }
+  box._ed.setValue(nv);
+  b.classList.toggle('on', on);
+  return true;
+}
+function setProp(box, prop, val){
+  var re = propRe(prop), v = box._ed.getValue();
+  if (!re.test(v)) return false;
+  box._ed.setValue(v.replace(re, function(all, p1, p2, p3){ return p1 + val + p3; }));
+  return true;
+}
+function applySeg(b){
+  var seg = b.closest('.seg'), prop = seg.dataset.prop, box = liveOf(b);
+  if (!box || !box._ed) return;
+  var m = propRe(prop).exec(box._ed.getValue());
+  if (!m){ toast('No ' + prop + ' line found. Press ↺ Reset first.'); return; }
+  if (!box._grp) box._grp = {};
+  if (!(prop in box._grp)) box._grp[prop] = m[2].trim();
+  setProp(box, prop, b.dataset.val);
+  markSeg(seg, b.dataset.val);
+}
+/* leaving a slide puts its code back, so later code-along steps never inherit a broken step */
+function restoreTries(s){
+  $$('.dlab', s).forEach(function(w){ if (w._reset) w._reset(); });
+  $$('.try.on', s).forEach(function(b){ if (!b.closest('.seg')) applyTry(b, true); });
+  $$('.live', s).forEach(function(box){
+    if (!box._grp || !box._ed) return;
+    Object.keys(box._grp).forEach(function(prop){
+      setProp(box, prop, box._grp[prop]);
+      $$('.seg[data-prop="' + prop + '"]', s).forEach(function(seg){ markSeg(seg, box._grp[prop]); });
+    });
+    box._grp = null;
+  });
+}
+$$('.try').forEach(function(b){
+  b.addEventListener('click', function(){ if (b.closest('.seg')) applySeg(b); else applyTry(b); });
+});
+$$('.live').forEach(function(box){
+  var s = box.closest('.slide'); if (!s) return;
+  var segs = $$('.seg', s);
+  function initSegs(){
+    segs.forEach(function(seg){
+      var m = propRe(seg.dataset.prop).exec(box._ed ? box._ed.getValue() : '');
+      markSeg(seg, m ? m[2].trim() : '');
+    });
+  }
+  initSegs();
+  box._resetTries = function(){
+    $$('.try', s).forEach(function(b){ if (!b.closest('.seg')) b.classList.remove('on'); });
+    box._grp = null; initSegs();
+  };
+});
+
+/* ---------- preview panes for the widgets ---------- */
+function pageDoc(html, css){
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>\n' + css + '\n</style></head><body>' + fixImgs(html) + '</body></html>';
+}
+function previewPane(z, url, title){
+  var out = mk('div', 'live-out'), bar = mk('div', 'bbar'), fw = mk('div', 'fwrap'), ifr = mk('iframe');
+  bar.innerHTML = '<span class="dots"><i></i><i></i><i></i></span><span class="btab">' + esc(title || url) + '</span><span class="url">' + esc(url) + '</span>';
+  ifr.title = 'Live preview';
+  ifr.style.width = (100 / z) + '%'; ifr.style.height = (100 / z) + '%'; ifr.style.transform = 'scale(' + z + ')';
+  fw.appendChild(ifr); out.appendChild(bar); out.appendChild(fw);
+  ifr.addEventListener('load', function(){
+    var d; try { d = ifr.contentDocument; } catch (e) { return; }
+    if (!d) return;
+    d.addEventListener('keydown', onKey);
+    d.addEventListener('click', function(e){
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      e.preventDefault();
+      var h = a.getAttribute('href');
+      if (h.charAt(0) === '#') jumpTo(d, h); else toast('Link → ' + h);
+    });
+    d.addEventListener('submit', function(e){ e.preventDefault(); });
+  });
+  return { el: out, ifr: ifr };
+}
+
+/* =========================================================
+   Lesson 03: hidden base CSS for live demos + the display lab
+   ========================================================= */
+
+/* <div class="live" data-base="id"> adds the CSS in <script type="text/x-css" id="id"> to the preview, before the editor's CSS */
+function baseCss(box){
+  var id = box.dataset.base, s = id ? document.getElementById(id) : null;
+  return s ? dedent(s.textContent) + '\n' : '';
+}
+
+/* ---------- display lab: one display value + any of four properties, on a real page ---------- */
+var LAB_PAGE = 'body {\n    font-family: Arial, sans-serif;\n    font-size: 22px;\n    line-height: 1.6;\n    margin: 24px;\n    color: #222;\n}\n';
+$$('.dlab').forEach(function(w){
+  var hs = $('script[type="text/x-html"]', w), html = hs ? dedent(hs.textContent) : '';
+  var pv = previewPane(+(w.dataset.zoom || 1), 'index.html', 'display lab');
+  $('.dlab-view', w).appendChild(pv.el);
+  var btns = $$('.dl-seg button', w), cks = $$('.dl-ck input', w), code = $('.dl-code', w);
+  var start = { disp: w.dataset.start || 'inline', on: cks.map(function(c){ return c.checked; }) };
+  var disp = start.disp;
+  function rule(){
+    var lines = ['    display: ' + disp + ';'];
+    cks.forEach(function(c){ if (c.checked) lines.push('    ' + c.dataset.p + ';'); });
+    lines.push('    background-color: gold;', '    border: 2px solid black;');
+    return '.box {\n' + lines.join('\n') + '\n}';
+  }
+  function render(){
+    btns.forEach(function(b){ b.classList.toggle('on', b.dataset.v === disp); });
+    var r = rule();
+    code.innerHTML = hlString(r, 'css');
+    pv.ifr.srcdoc = pageDoc(html, LAB_PAGE + r);
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ disp = b.dataset.v; render(); }); });
+  cks.forEach(function(c){ c.addEventListener('change', render); });
+  /* leaving the slide puts the lab back to its starting state */
+  w._reset = function(){ disp = start.disp; cks.forEach(function(c, i){ c.checked = start.on[i]; }); render(); };
+  w._render = render;
+  render();
+});
+
+/* ---------------------------------------------------------
+   Start
+   --------------------------------------------------------- */
+fit();
+function fromHash(){ var m = location.hash.match(/^#(\d+)/); return m ? +m[1] - 1 : 0; }
+addEventListener('hashchange', function(){ var i = fromHash(); if (i !== cur) go(i); });
+go(fromHash());
+})();
+</script>
+</body>
+</html>
