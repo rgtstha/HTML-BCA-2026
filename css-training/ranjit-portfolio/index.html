@@ -156,7 +156,7 @@
             <h2>Contact</h2>
             <hr class="line">
 
-            <form action="GET">
+            <form method="GET">
                 <label for="full-name">Your name</label>
                 <br>
                 <input type="text" name="name" id="full-name">
@@ -170,14 +170,14 @@
                 <select name="subject" id="subject">
                     <option value="project">A project idea</option>
                     <option value="greeting">Just say hi</option>
-                    <option value="others">Something elese</option>
+                    <option value="others">Something else</option>
                 </select>
                 <br>
                 <label for="message">Message</label>
                 <br>
                 <textarea name="message" id="message"></textarea>
                 <br>
-                <input type="button" value="Send Message">
+                <input type="submit" value="Send Message">
             </form>
         </div>
 
